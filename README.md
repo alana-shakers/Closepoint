@@ -1,0 +1,70 @@
+# Closepoint
+
+The CRM built for account managers. A Designspire Studio product.
+
+This is **version 1 (sprint 1)**. It is a separate app from the QLD Dashboard, with no shared code, data or logins.
+
+## What works in this version
+
+- **Sign up and sign in.** Each business gets its own workspace, and one workspace can never see another's data.
+- **Two-step login.** Optional, using an authenticator app.
+- **Roles.**
+  - Admin: sees everything and changes settings.
+  - Manager: sees their own region, or everything if their region is National.
+  - Rep: works on their own region's accounts and leads only.
+  - These rules are checked on the server, not only hidden in the screens.
+- **Overview.** Sales this month, live accounts, quiet accounts to win back, open new business, and a leaderboard.
+- **Accounts dropdown.** New business, New accounts, Accounts, Reseller accounts, Incentives, Not selling and Archived.
+- **New business.** List or board view. Click a stage to see only those leads. Setting a lead to **Won** makes it a new account.
+- **Account panel.** Details, 6-month sales history, log an order, notes, and email and call buttons.
+- **State dropdown.** National plus each state on its own. Admins can add regions.
+- **Commission.** Percentage of sales plus a bonus per new account, set by the admin.
+- **Settings.**
+  - Getting started, accounts (add one, or import a CSV), team, regions, commission and alerts, security, and data.
+  - Full data download and an audit log.
+- **Sample data.** Fictional accounts and leads to explore with, loaded in one click.
+- **Save to phone.** Add it to your home screen like an app.
+
+Planned for sprint 2: Stripe sign-up and billing, campaign emails, the training portal, one-click PDF reports, and business card scanning.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The app people use |
+| `_worker.js` | The server: logins, permissions, saving data |
+| `schema.sql` | Database tables |
+| `wrangler.toml` | Cloudflare settings |
+| `_headers` | Browser security headers |
+| `manifest.webmanifest`, `icon*` | Phone app icon and name |
+
+## Put it online (Cloudflare Pages + D1)
+
+1. Install Wrangler with `npm i -g wrangler`, then run `wrangler login`.
+2. Create the database with `wrangler d1 create closepoint`. Copy the `database_id` it prints into `wrangler.toml`.
+3. Create the tables with `wrangler d1 execute closepoint --remote --file=schema.sql`.
+4. In Cloudflare, go to **Workers & Pages → Create → Pages → Connect to Git** and choose this repo.
+   - Build command: leave blank.
+   - Output directory: `/`.
+5. In the Pages project, go to **Settings → Bindings** and add a **D1 database** binding named `DB` that points to `closepoint`.
+6. Add the custom domain, for example `app.closepoint.com.au`.
+
+Optional: set the environment variable `SIGNUP_OPEN=false` to turn off open sign-up once Stripe sign-up is live.
+
+## Run it on your computer
+
+```
+wrangler d1 execute closepoint --local --file=schema.sql
+wrangler pages dev .
+```
+
+Then open http://localhost:8788.
+
+## Security notes
+
+- Passwords are hashed with PBKDF2-SHA256 using 100,000 rounds and a unique salt for each user.
+- Sessions are random 256-bit tokens that last 30 days. Changing a password signs out the user's other devices.
+- After 8 wrong passwords in 15 minutes, sign-in is blocked for that email for 15 minutes.
+- Every query is filtered by workspace. Users outside National can only save into their own region.
+- Everything typed in is escaped before it is shown on screen. CSV exports guard against formula injection.
+- Every sign-in and change is written to the audit log.

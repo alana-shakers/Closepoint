@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Closepoint</title>
+<meta name="theme-color" content="#1E2620">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Closepoint">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FFFDF9;--sand:#F5F1EB;--stone:#EAE4D9;--line:#E2DED7;--ink:#1E2620;--forest:#2E3D32;--slate:#4E6870;--mist:#E4ECED;--fire:#E9744B;--fireD:#c4562f;--good:#3f7d5a;--warn:#b7791f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--sand);color:var(--ink);font:14px/1.45 Outfit,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.01em}
+.hide{display:none!important}
+.btn{background:var(--ink);color:#fff;border:0;padding:10px 16px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;border-radius:0}
+.btn:hover{background:var(--forest)}
+.btn.fire{background:var(--fire)}.btn.fire:hover{background:var(--fireD)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn.sm{padding:7px 11px;font-size:10px}
+.btn.danger{background:#9b2c2c}
+input,select,textarea{border:1px solid var(--line);background:#fff;padding:9px 10px;border-radius:0;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--fire);outline-offset:-1px}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin:10px 0 4px}
+.muted{color:var(--slate)}
+.tag{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;background:var(--mist);color:var(--slate)}
+.tag.fire{background:#fde6dc;color:var(--fireD)}.tag.good{background:#dcefe3;color:var(--good)}.tag.warn{background:#fbf0d9;color:var(--warn)}
+
+/* auth */
+#auth{min-height:100vh;display:grid;place-items:center;padding:24px}
+.authbox{background:var(--cream);width:min(420px,100%);padding:34px;border:1px solid var(--line)}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.02em}.logo b{color:var(--fire)}
+.authbox h1{font-size:22px;margin:18px 0 4px;text-transform:uppercase}
+.authbox h1 span{font-weight:300}
+.authbox .btn{width:100%;margin-top:18px}
+.switch{margin-top:14px;font-size:13px;text-align:center}
+.switch a{color:var(--fireD);cursor:pointer;font-weight:600}
+.msg{margin-top:12px;font-size:13px;color:#9b2c2c;min-height:1em}
+
+/* app shell */
+header{background:var(--cream);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:10px 18px;position:sticky;top:0;z-index:20}
+header .ws{font-size:12px;color:var(--slate);border-left:1px solid var(--line);padding-left:14px}
+header .sp{flex:1}
+header select{width:auto;min-width:130px}
+.trial{font-size:11px;background:#fde6dc;color:var(--fireD);padding:5px 9px;font-weight:600}
+.user{position:relative}
+.user>button{background:none;border:1px solid var(--line);padding:7px 10px;cursor:pointer}
+.umenu{position:absolute;right:0;top:110%;background:#fff;border:1px solid var(--line);min-width:190px;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.umenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 14px;cursor:pointer}
+.umenu button:hover{background:var(--sand)}
+nav{background:var(--ink);display:flex;gap:2px;padding:0 12px;overflow-x:auto;position:sticky;top:57px;z-index:19}
+nav>.t,.dd>.t{background:none;border:0;color:#cfd6d0;padding:13px 14px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;white-space:nowrap}
+nav .t.on{color:#fff;box-shadow:inset 0 -3px var(--fire)}
+.dd{position:relative}
+.ddm{position:fixed;background:var(--ink);min-width:210px;z-index:30;border-top:3px solid var(--fire)}
+.ddm button{display:block;width:100%;text-align:left;background:none;border:0;color:#cfd6d0;padding:11px 16px;cursor:pointer;font-size:13px}
+.ddm button:hover,.ddm button.on{background:var(--forest);color:#fff}
+main{padding:20px 18px 60px;max-width:1280px;margin:0 auto}
+.head{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.head h2{font-size:22px;text-transform:uppercase}.head h2 span{font-weight:300}
+.head .sp{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--cream);border:1px solid var(--line);padding:16px}
+.kpi .n{font-size:26px;font-weight:800}.kpi .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+.card{background:var(--cream);border:1px solid var(--line);padding:16px}
+.card h3{font-size:13px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;background:var(--cream)}
+th{text-align:left;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--slate);padding:9px 10px;border-bottom:1px solid var(--line);background:var(--sand)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:#fff}
+.tablewrap{border:1px solid var(--line);overflow-x:auto}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input[type=search]{max-width:260px}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.tile{background:var(--cream);border:1px solid var(--line);padding:10px 12px;cursor:pointer;text-align:left}
+.tile.on{border-color:var(--ink);box-shadow:inset 0 -3px var(--fire)}
+.tile b{display:block;font-size:20px}
+.tile span{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.col{background:var(--stone);padding:10px;min-height:140px}
+.col h4{margin:0 0 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.dcard{background:#fff;padding:10px;margin-bottom:8px;cursor:pointer;border-left:3px solid var(--fire)}
+.bar{height:6px;background:var(--stone)}.bar i{display:block;height:100%;background:var(--fire)}
+.lead{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lead .r{width:22px;font-weight:800;color:var(--fire)}
+.lead .nm{flex:1}
+.empty{padding:30px;text-align:center;color:var(--slate);background:var(--cream);border:1px dashed var(--line)}
+/* drawer */
+#veil{position:fixed;inset:0;background:rgba(30,38,32,.45);z-index:40}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:var(--cream);z-index:41;overflow-y:auto;padding:22px;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+#drawer .x{float:right;background:none;border:0;font-size:22px;cursor:pointer}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.hist{display:flex;gap:6px;align-items:end;height:90px;margin:8px 0 4px}
+.hist div{flex:1;background:var(--slate);position:relative}
+.hist div.cur{background:var(--fire)}
+.hlab{display:flex;gap:6px;font-size:10px;color:var(--slate)}.hlab span{flex:1;text-align:center}
+.note{background:#fff;border-left:3px solid var(--slate);padding:8px 10px;margin:6px 0;font-size:13px}
+.note small{display:block;color:var(--slate);font-size:11px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.subnav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.subnav button{background:var(--cream);border:1px solid var(--line);padding:8px 12px;cursor:pointer;font-size:12px;font-weight:600}
+.subnav button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;z-index:60;font-size:13px;border-left:4px solid var(--fire)}
+code.key{font-size:15px;letter-spacing:.12em;background:#fff;padding:8px 10px;display:inline-block;border:1px solid var(--line);word-break:break-all}
+#secSel{display:none}
+#accBtnM{display:none}
+@media(max-width:900px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid2{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(3,1fr)}
+  .board{grid-template-columns:repeat(2,1fr)}
+  header .ws{display:none}
+}
+@media(max-width:600px){
+  header{flex-wrap:wrap;gap:8px}
+  header select{min-width:0;order:5;flex-basis:100%}
+  nav{top:auto;position:relative}
+  #accDD{display:none}#accBtnM{display:block}#secSel{display:block;margin-bottom:12px}
+  .f2{grid-template-columns:1fr}
+  .tiles{grid-template-columns:repeat(2,1fr)}
+  .board{grid-template-columns:1fr}
+  .hm{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="authbox">
+    <div class="logo">Closepoint<b>.</b></div>
+    <form id="fLogin">
+      <h1>Sign <span>in</span></h1>
+      <label for="lEmail">Email</label><input id="lEmail" type="email" autocomplete="username" required>
+      <label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password" required>
+      <div id="codeWrap" class="hide"><label for="lCode">6-digit code from your phone</label><input id="lCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+      <button class="btn" type="submit">Sign in</button>
+      <div class="msg" id="lMsg"></div>
+      <div class="switch">New to Closepoint? <a data-go="signup">Create your workspace</a></div>
+    </form>
+    <form id="fSignup" class="hide">
+      <h1>Create <span>workspace</span></h1>
+      <label for="sCo">Company</label><input id="sCo" required maxlength="80">
+      <label for="sName">Your name</label><input id="sName" required maxlength="80">
+      <label for="sEmail">Work email</label><input id="sEmail" type="email" autocomplete="username" required>
+      <label for="sPass">Password (10+ characters)</label><input id="sPass" type="password" autocomplete="new-password" minlength="10" required>
+      <button class="btn fire" type="submit">Start my 14-day trial</button>
+      <div class="msg" id="sMsg"></div>
+      <div class="switch">Already set up? <a data-go="login">Sign in</a></div>
+    </form>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <div class="logo">Closepoint<b>.</b></div>
+    <div class="ws" id="wsName"></div>
+    <div class="sp"></div>
+    <span class="trial hide" id="trialTag"></span>
+    <select id="region" aria-label="State"></select>
+    <div class="user"><button id="userBtn"></button>
+      <div class="umenu hide" id="umenu">
+        <button data-act="security">Password and two-step login</button>
+        <button data-act="install">Save to my phone</button>
+        <button data-act="logout">Sign out</button>
+      </div>
+    </div>
+  </header>
+  <nav id="nav">
+    <button class="t" data-tab="overview">Overview</button>
+    <div class="dd" id="accDD"><button class="t" data-tab="accounts" id="accBtn">Accounts ▾</button></div>
+    <button class="t" data-tab="accounts" id="accBtnM">Accounts</button>
+    <button class="t" data-tab="commission">Commission</button>
+    <button class="t" data-tab="settings">Settings</button>
+  </nav>
+  <div class="ddm hide" id="ddm"></div>
+  <main id="main"></main>
+</div>
+
+<div id="veil" class="hide"></div>
+<aside id="drawer" class="hide" aria-modal="true" role="dialog"></aside>
+
+<script>
+'use strict';
+const STAGES = ['New lead', 'Contacted', 'Trial or proposal', 'Won'];
+const SECTIONS = [
+  ['business', 'New business'], ['new', 'New accounts'], ['active', 'Accounts'], ['reseller', 'Reseller accounts'],
+  ['incentives', 'Incentives'], ['notselling', 'Not selling'], ['archived', 'Archived']
+];
+const DEFAULT_REGIONS = ['QLD', 'NSW', 'VIC', 'WA', 'SA', 'TAS', 'NT', 'ACT', 'NZ'];
+const S = { token: null, me: null, team: [], ws: null, recs: {}, region: 'National', tab: 'overview', sec: 'active', nbF: -1, nbView: 'list', q: '', set: 'team' };
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const money = n => '$' + Math.round(n || 0).toLocaleString('en-AU');
+const uid = p => p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => new Date().toISOString().slice(0, 10);
+const monthKey = (d = new Date()) => d.toISOString().slice(0, 7);
+function lastMonths(n = 6) { const out = [], d = new Date(); d.setDate(1); for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setMonth(d.getMonth() - i); out.push(monthKey(x)); } return out; }
+const mLabel = k => new Date(k + '-01').toLocaleString('en-AU', { month: 'short' });
+const daysSince = d => d ? Math.floor((Date.now() - new Date(d)) / 86400000) : 9999;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2600); }
+
+async function api(path, opt = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (S.token) headers.authorization = 'Bearer ' + S.token;
+  const r = await fetch(path, { method: opt.method || 'GET', headers, body: opt.body ? JSON.stringify(opt.body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && S.token && !path.startsWith('/api/login')) { signOut(true); throw new Error('Please sign in again.'); }
+  if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+  return j;
+}
+
+// ---------- data ----------
+const R = kind => S.recs[kind] || [];
+const getRec = (kind, id) => R(kind).find(r => r.id === id);
+const setting = (id, dflt) => (getRec('setting', id) || {}).data || dflt;
+async function save(kind, id, data, region) {
+  if (region === undefined) region = (getRec(kind, id) || {}).region ?? (S.region === 'National' ? null : S.region);
+  await api(`/api/records/${kind}/${id}`, { method: 'PUT', body: { data, region } });
+  const list = S.recs[kind] = R(kind);
+  const ex = list.find(r => r.id === id);
+  if (ex) { ex.data = data; ex.region = region; } else list.push({ kind, id, region, data });
+}
+async function remove(kind, id) {
+  await api(`/api/records/${kind}/${id}`, { method: 'DELETE' });
+  S.recs[kind] = R(kind).filter(r => r.id !== id);
+}
+async function loadAll() {
+  const [me, rec] = await Promise.all([api('/api/me'), api('/api/records')]);
+  S.me = me.user; S.team = me.team; S.ws = me.workspace;
+  S.recs = {};
+  for (const r of rec.records) (S.recs[r.kind] = S.recs[r.kind] || []).push(r);
+  if (!isNat()) S.region = S.me.region;
+}
+const isAdmin = () => S.me && S.me.role === 'admin';
+const isNat = () => S.me && (S.me.role === 'admin' || S.me.region === 'National');
+const regions = () => { const r = R('region').map(x => x.data.name).filter(Boolean); return r.length ? r.sort() : DEFAULT_REGIONS; };
+const inRegion = r => S.region === 'National' || r.region === S.region;
+const accounts = () => R('account').filter(inRegion);
+const deals = () => R('deal').filter(inRegion);
+const salesIn = (a, m) => Number((a.data.months || {})[m] || 0);
+const quietDays = () => Number(setting('alerts', { quietDays: 30 }).quietDays || 30);
+const commission = () => setting('commission', { rate: 5, bonus: 100 });
+
+// ---------- auth ----------
+document.querySelectorAll('[data-go]').forEach(a => a.onclick = () => {
+  $('#fLogin').classList.toggle('hide', a.dataset.go !== 'login');
+  $('#fSignup').classList.toggle('hide', a.dataset.go !== 'signup');
+});
+$('#fLogin').onsubmit = async e => {
+  e.preventDefault(); $('#lMsg').textContent = '';
+  try {
+    const j = await api('/api/login', { method: 'POST', body: { email: $('#lEmail').value, password: $('#lPass').value, code: $('#lCode').value || undefined } });
+    if (j.needCode) { $('#codeWrap').classList.remove('hide'); $('#lCode').focus(); $('#lMsg').textContent = 'Enter the code from your authenticator app.'; return; }
+    await startSession(j.token);
+  } catch (x) { $('#lMsg').textContent = x.message; }
+};
+$('#fSignup').onsubmit = async e => {
+  e.preventDefault(); $('#sMsg').textContent = '';
+  try {
+    const j = await api('/api/signup', { method: 'POST', body: { company: $('#sCo').value, name: $('#sName').value, email: $('#sEmail').value, password: $('#sPass').value } });
+    await startSession(j.token, true);
+  } catch (x) { $('#sMsg').textContent = x.message; }
+};
+async function startSession(token, fresh) {
+  S.token = token; store.set('cp_token', token);
+  await loadAll();
+  $('#auth').classList.add('hide'); $('#app').classList.remove('hide');
+  if (fresh) { S.tab = 'settings'; S.set = 'start'; }
+  renderShell(); render();
+}
+async function signOut(silent) {
+  if (!silent && S.token) { try { await api('/api/logout', { method: 'POST' }); } catch {} }
+  S.token = null; store.set('cp_token', null);
+  $('#app').classList.add('hide'); $('#auth').classList.remove('hide');
+  $('#codeWrap').classList.add('hide'); $('#lCode').value = ''; $('#lPass').value = '';
+  closeDrawer();
+}
+
+// ---------- shell ----------
+function renderShell() {
+  $('#wsName').textContent = S.ws.name;
+  $('#userBtn').textContent = S.me.name.split(' ')[0] + ' ▾';
+  if (S.ws.status === 'trialing' && S.ws.trial_ends) {
+    const d = Math.max(0, Math.ceil((new Date(S.ws.trial_ends) - Date.now()) / 86400000));
+    $('#trialTag').textContent = `Trial: ${d} day${d === 1 ? '' : 's'} left`; $('#trialTag').classList.remove('hide');
+  }
+  const sel = $('#region');
+  if (isNat()) sel.innerHTML = ['National', ...regions()].map(r => `<option${r === S.region ? ' selected' : ''}>${esc(r)}</option>`).join('');
+  else { sel.innerHTML = `<option>${esc(S.me.region)}</option>`; sel.disabled = true; }
+}
+$('#region').onchange = e => { S.region = e.target.value; render(); };
+$('#userBtn').onclick = e => { e.stopPropagation(); $('#umenu').classList.toggle('hide'); };
+$('#umenu').onclick = e => {
+  const a = e.target.dataset.act; $('#umenu').classList.add('hide');
+  if (a === 'logout') signOut();
+  if (a === 'security') { S.tab = 'settings'; S.set = 'security'; render(); }
+  if (a === 'install') installHelp();
+};
+document.addEventListener('click', () => { $('#umenu').classList.add('hide'); $('#ddm').classList.add('hide'); });
+$('#nav').onclick = e => {
+  const b = e.target.closest('[data-tab]'); if (!b) return;
+  if (b.id === 'accBtn') {
+    e.stopPropagation();
+    const m = $('#ddm'), rc = b.getBoundingClientRect();
+    m.innerHTML = SECTIONS.map(([k, l]) => `<button data-sec="${k}" class="${S.tab === 'accounts' && S.sec === k ? 'on' : ''}">${l}</button>`).join('');
+    m.style.left = rc.left + 'px'; m.style.top = rc.bottom + 'px';
+    m.classList.toggle('hide'); return;
+  }
+  S.tab = b.dataset.tab; render();
+};
+$('#ddm').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; S.tab = 'accounts'; S.sec = b.dataset.sec; S.q = ''; render(); };
+
+function render() {
+  document.querySelectorAll('#nav .t').forEach(t => t.classList.toggle('on', t.dataset.tab === S.tab));
+  const m = $('#main');
+  m.innerHTML = ({ overview: vOverview, accounts: vAccounts, commission: vCommission, settings: vSettings })[S.tab]();
+  bind(m);
+}
+
+// ---------- overview ----------
+function vOverview() {
+  const acc = accounts().filter(a => !['archived', 'notselling'].includes(a.data.section));
+  const cur = monthKey(), qd = quietDays();
+  const total = acc.reduce((s, a) => s + salesIn(a, cur), 0);
+  const quiet = acc.filter(a => daysSince(a.data.lastOrder) >= qd).sort((a, b) => daysSince(b.data.lastOrder) - daysSince(a.data.lastOrder));
+  const open = deals().filter(d => (d.data.stage || 0) < 3);
+  const byRep = {};
+  acc.forEach(a => { const r = a.data.rep || 'Unassigned'; byRep[r] = (byRep[r] || 0) + salesIn(a, cur); });
+  const board = Object.entries(byRep).sort((a, b) => b[1] - a[1]);
+  if (!R('account').length && !R('deal').length) return `<div class="head"><h2>Welcome <span>${esc(S.me.name.split(' ')[0])}</span></h2></div>
+    <div class="empty"><p><b>Your workspace is empty.</b></p><p>Add your accounts in Settings, import a spreadsheet, or load sample data to look around first.</p>
+    ${isAdmin() ? `<div class="row" style="justify-content:center"><button class="btn fire" data-do="sample">Load sample data</button><button class="btn ghost" data-do="goSet" data-set="accounts">Add or import accounts</button></div>` : ''}</div>`;
+  return `<div class="head"><h2>Overview <span>${esc(S.region)}</span></h2><div class="sp"></div><span class="muted">${new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
+  <div class="kpis">
+    <div class="kpi"><div class="n">${money(total)}</div><div class="l">Sales this month</div></div>
+    <div class="kpi"><div class="n">${acc.length}</div><div class="l">Live accounts</div></div>
+    <div class="kpi"><div class="n" style="color:var(--fire)">${quiet.length}</div><div class="l">Quiet ${qd}+ days</div></div>
+    <div class="kpi"><div class="n">${open.length}</div><div class="l">Open new business</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Win these back today</h3>${quiet.length ? `<div class="tablewrap"><table><tr><th>Account</th><th class="hm">Rep</th><th>Last order</th><th></th></tr>
+      ${quiet.slice(0, 8).map(a => `<tr class="click" data-acc="${esc(a.id)}"><td><b>${esc(a.data.name)}</b><br><small class="muted">${esc(a.region || '')}</small></td><td class="hm">${esc(a.data.rep || '')}</td><td><span class="tag fire">${daysSince(a.data.lastOrder) >= 9999 ? 'Never' : daysSince(a.data.lastOrder) + ' days'}</span></td><td>›</td></tr>`).join('')}</table></div>` : '<p class="muted">Nobody is quiet. Nice work.</p>'}</div>
+    <div class="card"><h3>Leaderboard this month</h3>${board.map(([n, v], i) => `<div class="lead"><span class="r">${i + 1}</span><span class="nm">${esc(n)}</span><b>${money(v)}</b></div>`).join('') || '<p class="muted">No sales logged yet.</p>'}</div>
+  </div>`;
+}
+
+// ---------- accounts ----------
+function vAccounts() {
+  const secSel = `<select id="secSel">${SECTIONS.map(([k, l]) => `<option value="${k}"${k === S.sec ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  const title = SECTIONS.find(s => s[0] === S.sec)[1];
+  let body;
+  if (S.sec === 'business') body = vBusiness();
+  else if (S.sec === 'incentives') body = vIncentives();
+  else body = vAccList();
+  return `${secSel}<div class="head"><h2>${esc(title)} <span>${esc(S.region)}</span></h2></div>${body}`;
+}
+function accTools(addLabel, addDo) {
+  return `<div class="tools"><input type="search" id="q" placeholder="Search" value="${esc(S.q)}"><div style="flex:1"></div>
+    <button class="btn sm fire" data-do="${addDo}">+ ${addLabel}</button>
+    ${isAdmin() ? '<button class="btn sm ghost" data-do="goSet" data-set="accounts">Import</button>' : ''}
+    <button class="btn sm ghost" data-do="export">Export CSV</button></div>`;
+}
+function currentList() {
+  const q = S.q.toLowerCase();
+  const cutoff = Date.now() - 90 * 86400000;
+  return accounts().filter(a => {
+    const s = a.data.section || 'active';
+    if (S.sec === 'new') { if (!(s === 'new' || (s === 'active' && new Date(a.data.created || 0) > cutoff))) return false; }
+    else if (S.sec === 'active') { if (!['active', 'new'].includes(s)) return false; }
+    else if (s !== S.sec) return false;
+    return !q || [a.data.name, a.data.contact, a.data.suburb, a.data.rep].join(' ').toLowerCase().includes(q);
+  }).sort((a, b) => String(a.data.name).localeCompare(b.data.name));
+}
+function vAccList() {
+  const list = currentList(), cur = monthKey(), qd = quietDays();
+  return accTools('Account', 'newAcc') + (list.length ? `<div class="tablewrap"><table>
+    <tr><th>Account</th><th class="hm">Contact</th><th class="hm">Rep</th><th>This month</th><th>Last order</th></tr>
+    ${list.map(a => { const d = daysSince(a.data.lastOrder); return `<tr class="click" data-acc="${esc(a.id)}"><td><b>${esc(a.data.name)}</b><br><small class="muted">${esc([a.data.suburb, a.region].filter(Boolean).join(' · '))}</small></td>
+      <td class="hm">${esc(a.data.contact || '')}</td><td class="hm">${esc(a.data.rep || '')}</td><td>${money(salesIn(a, cur))}</td>
+      <td>${d >= 9999 ? '<span class="tag">None</span>' : `<span class="tag ${d >= qd ? 'fire' : 'good'}">${d}d</span>`}</td></tr>`; }).join('')}
+  </table></div>` : `<div class="empty">Nothing here yet.</div>`);
+}
+function vBusiness() {
+  const all = deals(), q = S.q.toLowerCase();
+  const counts = STAGES.map((_, i) => all.filter(d => (d.data.stage || 0) === i).length);
+  const list = all.filter(d => (S.nbF < 0 || (d.data.stage || 0) === S.nbF) && (!q || [d.data.name, d.data.contact].join(' ').toLowerCase().includes(q)));
+  const tiles = `<div class="tiles"><button class="tile ${S.nbF < 0 ? 'on' : ''}" data-nbf="-1"><b>${all.length}</b><span>All</span></button>
+    ${STAGES.map((s, i) => `<button class="tile ${S.nbF === i ? 'on' : ''}" data-nbf="${i}"><b>${counts[i]}</b><span>${s}</span></button>`).join('')}</div>`;
+  const views = `<div class="subnav"><button data-nbv="list" class="${S.nbView === 'list' ? 'on' : ''}">List</button><button data-nbv="board" class="${S.nbView === 'board' ? 'on' : ''}">Board</button></div>`;
+  let body;
+  if (S.nbView === 'board') body = `<div class="board">${STAGES.map((s, i) => `<div class="col"><h4>${s} (${counts[i]})</h4>${all.filter(d => (d.data.stage || 0) === i).map(d => `<div class="dcard" data-deal="${esc(d.id)}"><b>${esc(d.data.name)}</b><br><small class="muted">${esc(d.data.contact || '')} · ${money(d.data.value)}</small></div>`).join('')}</div>`).join('')}</div>`;
+  else body = list.length ? `<div class="tablewrap"><table><tr><th>Business</th><th class="hm">Contact</th><th class="hm">Value</th><th>Stage</th></tr>
+    ${list.map(d => `<tr><td class="click" data-deal="${esc(d.id)}" style="cursor:pointer"><b>${esc(d.data.name)}</b><br><small class="muted">${esc(d.region || '')}</small></td><td class="hm">${esc(d.data.contact || '')}</td><td class="hm">${money(d.data.value)}</td>
+    <td><select data-stage="${esc(d.id)}" style="width:auto">${STAGES.map((s, i) => `<option value="${i}"${(d.data.stage || 0) === i ? ' selected' : ''}>${s}</option>`).join('')}</select></td></tr>`).join('')}</table></div>`
+    : `<div class="empty">No leads in this stage.</div>`;
+  return accTools('Lead', 'newDeal') + tiles + views + body;
+}
+function vIncentives() {
+  const inc = R('incentive').filter(inRegion), cur = monthKey();
+  const canEdit = S.me.role !== 'rep';
+  return `<div class="tools"><div style="flex:1"></div>${canEdit ? '<button class="btn sm fire" data-do="newInc">+ Incentive</button>' : ''}</div>` + (inc.length ? `<div class="grid2" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">${inc.map(i => {
+    const got = R('account').filter(a => !i.region || a.region === i.region).reduce((s, a) => s + salesIn(a, cur), 0);
+    const pct = Math.min(100, Math.round(got / Math.max(1, i.data.target) * 100));
+    return `<div class="card"><h3>${esc(i.data.name)}</h3><p class="muted">${esc(i.region || 'All regions')} · ends ${esc(i.data.ends || '')}</p><p>Reward: <b>${esc(i.data.reward || '')}</b></p>
+    <div class="bar"><i style="width:${pct}%"></i></div><p><b>${money(got)}</b> of ${money(i.data.target)} (${pct}%)</p>${canEdit ? `<button class="btn sm ghost" data-delinc="${esc(i.id)}">Remove</button>` : ''}</div>`; }).join('')}</div>` : '<div class="empty">No incentives running. Add one to give the team something to chase.</div>');
+}
+
+// ---------- account drawer ----------
+function openDrawer(html) { $('#drawer').innerHTML = '<button class="x" data-do="close" aria-label="Close">×</button>' + html; $('#drawer').classList.remove('hide'); $('#veil').classList.remove('hide'); bind($('#drawer')); }
+function closeDrawer() { $('#drawer').classList.add('hide'); $('#veil').classList.add('hide'); }
+$('#veil').onclick = closeDrawer;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+const repOpts = sel => ['', ...S.team.map(t => t.name)].map(n => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+const regOpts = sel => (isNat() ? regions() : [S.me.region]).map(n => `<option${n === sel ? ' selected' : ''}>${esc(n)}</option>`).join('');
+
+function accDrawer(id) {
+  const a = id ? getRec('account', id) : null, d = a ? a.data : { section: 'new', months: {}, notes: [], created: today() };
+  const ms = lastMonths(6), cur = monthKey(), max = Math.max(1, ...ms.map(m => Number((d.months || {})[m] || 0)));
+  openDrawer(`<h2 style="text-transform:uppercase">${a ? esc(d.name) : 'New <span style="font-weight:300">account</span>'}</h2>
+  ${a ? `<p class="muted">${esc(a.region || '')} · ${daysSince(d.lastOrder) >= 9999 ? 'no orders yet' : 'last order ' + daysSince(d.lastOrder) + ' days ago'}</p>
+  <div class="hist">${ms.map(m => `<div class="${m === cur ? 'cur' : ''}" style="height:${Math.max(3, (d.months || {})[m] / max * 100 || 3)}%" title="${money((d.months || {})[m])}"></div>`).join('')}</div>
+  <div class="hlab">${ms.map(m => `<span>${mLabel(m)}</span>`).join('')}</div>
+  <div class="card" style="margin-top:12px"><h3>Log an order</h3><div class="f2"><div><label>Amount ($)</label><input id="oAmt" type="number" min="0" step="1"></div><div><label>Date</label><input id="oDate" type="date" value="${today()}"></div></div><div class="row"><button class="btn sm fire" data-do="logOrder" data-id="${esc(id)}">Add order</button></div></div>` : ''}
+  <form id="accForm"><div class="f2">
+    <div><label>Business name</label><input name="name" required maxlength="120" value="${esc(d.name)}"></div>
+    <div><label>Contact</label><input name="contact" maxlength="80" value="${esc(d.contact)}"></div>
+    <div><label>Email</label><input name="email" type="email" maxlength="120" value="${esc(d.email)}"></div>
+    <div><label>Phone</label><input name="phone" maxlength="40" value="${esc(d.phone)}"></div>
+    <div><label>Suburb</label><input name="suburb" maxlength="80" value="${esc(d.suburb)}"></div>
+    <div><label>State / region</label><select name="region">${regOpts(a ? a.region : (S.region === 'National' ? regions()[0] : S.region))}</select></div>
+    <div><label>Rep</label><select name="rep">${repOpts(d.rep)}</select></div>
+    <div><label>Section</label><select name="section">${SECTIONS.filter(s => !['business', 'incentives'].includes(s[0])).map(([k, l]) => `<option value="${k}"${(d.section || 'active') === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+  </div><div class="row"><button class="btn" type="submit">Save account</button>${a && S.me.role !== 'rep' ? `<button class="btn ghost" type="button" data-do="delAcc" data-id="${esc(id)}">Delete</button>` : ''}</div></form>
+  ${a ? `<div class="card" style="margin-top:16px"><h3>Notes</h3><textarea id="noteTxt" rows="2" placeholder="What happened?"></textarea><div class="row"><button class="btn sm" data-do="addNote" data-id="${esc(id)}">Save note</button>${d.email ? `<a class="btn sm ghost" style="text-decoration:none" href="mailto:${esc(d.email)}?subject=${encodeURIComponent('Checking in')}">Email</a>` : ''}${d.phone ? `<a class="btn sm ghost" style="text-decoration:none" href="tel:${esc(d.phone)}">Call</a>` : ''}</div>
+    ${(d.notes || []).slice().reverse().map(n => `<div class="note">${esc(n.text)}<small>${esc(n.by)} · ${esc(n.at)}</small></div>`).join('')}</div>` : ''}`);
+  $('#accForm').onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const data = { ...d, name: f.name.trim(), contact: f.contact, email: f.email, phone: f.phone, suburb: f.suburb, rep: f.rep, section: f.section };
+    try { await save('account', id || uid('a'), data, f.region); toast('Saved'); closeDrawer(); render(); } catch (x) { toast(x.message); }
+  };
+}
+function dealDrawer(id) {
+  const r = id ? getRec('deal', id) : null, d = r ? r.data : { stage: 0, notes: [] };
+  openDrawer(`<h2 style="text-transform:uppercase">${r ? esc(d.name) : 'New <span style="font-weight:300">lead</span>'}</h2>
+  <form id="dealForm"><div class="f2">
+    <div><label>Business name</label><input name="name" required maxlength="120" value="${esc(d.name)}"></div>
+    <div><label>Contact</label><input name="contact" maxlength="80" value="${esc(d.contact)}"></div>
+    <div><label>Email</label><input name="email" type="email" maxlength="120" value="${esc(d.email)}"></div>
+    <div><label>Phone</label><input name="phone" maxlength="40" value="${esc(d.phone)}"></div>
+    <div><label>Est. monthly value ($)</label><input name="value" type="number" min="0" value="${esc(d.value || '')}"></div>
+    <div><label>State / region</label><select name="region">${regOpts(r ? r.region : (S.region === 'National' ? regions()[0] : S.region))}</select></div>
+    <div><label>Stage</label><select name="stage">${STAGES.map((s, i) => `<option value="${i}"${(d.stage || 0) === i ? ' selected' : ''}>${s}</option>`).join('')}</select></div>
+    <div><label>Rep</label><select name="rep">${repOpts(d.rep || S.me.name)}</select></div>
+  </div><label>Notes</label><textarea name="note" rows="3" maxlength="2000">${esc(d.note)}</textarea>
+  <div class="row"><button class="btn" type="submit">Save lead</button>${r && S.me.role !== 'rep' ? `<button class="btn ghost" type="button" data-do="delDeal" data-id="${esc(id)}">Delete</button>` : ''}</div></form>`);
+  $('#dealForm').onsubmit = async e => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.target));
+    const data = { ...d, name: f.name.trim(), contact: f.contact, email: f.email, phone: f.phone, value: Number(f.value || 0), rep: f.rep, note: f.note, stage: Number(f.stage) };
+    try { const did = id || uid('d'); await save('deal', did, data, f.region); if (data.stage === 3 && (d.stage || 0) !== 3) await wonToAccount(did); toast('Saved'); closeDrawer(); render(); } catch (x) { toast(x.message); }
+  };
+}
+async function wonToAccount(dealId) {
+  const r = getRec('deal', dealId); if (!r || r.data.accountId) return;
+  const accId = uid('a');
+  await save('account', accId, { name: r.data.name, contact: r.data.contact, email: r.data.email, phone: r.data.phone, rep: r.data.rep, section: 'new', months: {}, notes: [{ at: today(), by: S.me.name, text: 'Won from new business' }], created: today() }, r.region);
+  await save('deal', dealId, { ...r.data, stage: 3, accountId: accId }, r.region);
+  toast('Won! ' + r.data.name + ' is now in New accounts');
+}
+
+// ---------- commission ----------
+function vCommission() {
+  const c = commission(), cur = monthKey();
+  const reps = {};
+  accounts().forEach(a => { const n = a.data.rep || 'Unassigned'; reps[n] = reps[n] || { sales: 0, fresh: 0 }; reps[n].sales += salesIn(a, cur); if ((a.data.created || '').startsWith(cur)) reps[n].fresh++; });
+  const rows = Object.entries(reps).map(([n, v]) => ({ n, ...v, pay: v.sales * c.rate / 100 + v.fresh * c.bonus })).sort((a, b) => b.pay - a.pay);
+  return `<div class="head"><h2>Commission <span>${mLabel(cur)} · ${esc(S.region)}</span></h2><div class="sp"></div><span class="muted">${c.rate}% of sales + ${money(c.bonus)} per new account${isAdmin() ? ' · change in Settings' : ''}</span></div>
+  ${rows.length ? `<div class="tablewrap"><table><tr><th>Rep</th><th>Sales</th><th class="hm">New accounts</th><th>Commission</th></tr>${rows.map(r => `<tr><td><b>${esc(r.n)}</b></td><td>${money(r.sales)}</td><td class="hm">${r.fresh}</td><td><b>${money(r.pay)}</b></td></tr>`).join('')}</table></div>` : '<div class="empty">No sales this month yet.</div>'}`;
+}
+
+// ---------- settings ----------
+function vSettings() {
+  const tabs = isAdmin() ? [['start', 'Getting started'], ['accounts', 'Accounts'], ['team', 'Team'], ['regions', 'Regions'], ['rules', 'Commission and alerts'], ['security', 'Security'], ['data', 'Data and audit']] : [['security', 'Security']];
+  if (!tabs.find(t => t[0] === S.set)) S.set = tabs[0][0];
+  const sub = `<div class="subnav">${tabs.map(([k, l]) => `<button data-set="${k}" class="${S.set === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  return `<div class="head"><h2>Settings <span>${esc(S.ws.name)}</span></h2></div>${sub}<div id="setBody">${({ start: sStart, accounts: sAccounts, team: sTeam, regions: sRegions, rules: sRules, security: sSecurity, data: sData })[S.set]()}</div>`;
+}
+const sStart = () => `<div class="card"><h3>Set up in four steps</h3>
+  <ol style="line-height:2"><li>Check your <a href="#" data-set="regions">states and regions</a>.</li><li>Add your <a href="#" data-set="team">team</a> and give each person a role and region.</li>
+  <li>Add or import your <a href="#" data-set="accounts">accounts</a> from a spreadsheet.</li><li>Set your <a href="#" data-set="rules">commission and quiet-account alerts</a>.</li></ol>
+  <p class="muted">Want to look around first? <button class="btn sm fire" data-do="sample">Load sample data</button></p>
+  <p class="muted">Rather we set it up for you? Email <a href="mailto:contact@designspirestudio.com.au">contact@designspirestudio.com.au</a> about done-for-you setup.</p></div>`;
+const sAccounts = () => `<div class="grid2"><div class="card"><h3>Add one account</h3><button class="btn fire" data-do="newAcc">+ Add account</button></div>
+  <div class="card"><h3>Import from a spreadsheet</h3><p class="muted">Save your spreadsheet as CSV. The first row needs headings. We read: <b>name</b>, contact, email, phone, suburb, region, rep, section, last order, this month.</p>
+  <input type="file" id="csvFile" accept=".csv,text/csv"><div class="row"><button class="btn sm ghost" data-do="csvTemplate">Download a template</button></div><div id="csvOut" class="muted"></div></div></div>`;
+const sTeam = () => `<div class="grid2"><div class="tablewrap"><table><tr><th>Name</th><th class="hm">Email</th><th>Role</th><th>Region</th><th></th></tr>
+  ${S.team.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="hm">${esc(t.email || '')}</td><td><span class="tag">${esc(t.role)}</span></td><td>${esc(t.region)}</td><td>${t.email && t.email !== S.me.email ? `<button class="btn sm ghost" data-deluser="${esc(t.email)}">Remove</button>` : ''}</td></tr>`).join('')}</table></div>
+  <form class="card" id="userForm"><h3>Add a person</h3><label>Name</label><input name="name" required><label>Email</label><input name="email" type="email" required>
+  <div class="f2"><div><label>Role</label><select name="role"><option value="rep">Rep</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div><div><label>Region</label><select name="region"><option>National</option>${regions().map(r => `<option>${esc(r)}</option>`).join('')}</select></div></div>
+  <label>Temporary password (10+ characters)</label><input name="password" minlength="10" required>
+  <p class="muted" style="font-size:12px">Reps see and edit their region's accounts. Managers also run incentives and see their region's commission. Admins see everything and change settings.</p>
+  <button class="btn" type="submit">Add person</button></form></div>`;
+const sRegions = () => `<div class="card"><h3>States and regions</h3><p class="muted">Each region shows separately in the State dropdown.</p>
+  <div class="row">${regions().map(r => `<span class="tag" style="font-size:12px;padding:6px 10px">${esc(r)} <a href="#" data-delreg="${esc(r)}" style="color:var(--fireD);margin-left:6px;text-decoration:none">×</a></span>`).join('')}</div>
+  <form id="regForm" class="row"><input name="name" placeholder="New region, e.g. Northern Rivers" maxlength="40" style="max-width:280px" required><button class="btn sm" type="submit">Add region</button></form></div>`;
+const sRules = () => { const c = commission(); return `<form class="card" id="rulesForm" style="max-width:520px"><h3>Commission</h3>
+  <div class="f2"><div><label>% of monthly sales</label><input name="rate" type="number" step="0.1" min="0" max="100" value="${esc(c.rate)}"></div><div><label>Bonus per new account ($)</label><input name="bonus" type="number" min="0" value="${esc(c.bonus)}"></div></div>
+  <h3 style="margin-top:18px">Quiet-account alerts</h3><label>Flag accounts with no order in this many days</label><input name="quiet" type="number" min="1" max="365" value="${quietDays()}">
+  <div class="row"><button class="btn" type="submit">Save</button></div></form>`; };
+const sSecurity = () => `<div class="grid2"><form class="card" id="pwForm"><h3>Change password</h3><label>Current password</label><input name="current" type="password" autocomplete="current-password" required><label>New password (10+ characters)</label><input name="password" type="password" minlength="10" autocomplete="new-password" required><div class="row"><button class="btn" type="submit">Change password</button></div></form>
+  <div class="card" id="mfaCard"><h3>Two-step login</h3>${S.me.mfa ? `<p><span class="tag good">On</span> You'll need a code from your phone each time you sign in.</p><label>Code to turn it off</label><input id="mfaOff" inputmode="numeric" maxlength="6"><div class="row"><button class="btn sm ghost" data-do="mfaOff">Turn off</button></div>`
+  : `<p>Add a second step so a stolen password isn't enough to get in. You'll need an authenticator app such as Google Authenticator or Microsoft Authenticator.</p><button class="btn fire" data-do="mfaSetup">Set up two-step login</button><div id="mfaStep"></div>`}</div></div>`;
+const sData = () => `<div class="grid2"><div class="card"><h3>Your data</h3><p class="muted">Download everything in your workspace at any time. It's your data.</p><div class="row"><button class="btn sm" data-do="exportAll">Download all data</button><button class="btn sm ghost" data-do="sample">Load sample data</button></div></div>
+  <div class="card"><h3>Audit log</h3><p class="muted">Every sign-in and change, newest first.</p><button class="btn sm ghost" data-do="audit">Show audit log</button><div id="auditOut" style="max-height:360px;overflow:auto;margin-top:10px"></div></div></div>`;
+
+// ---------- actions ----------
+function bind(root) {
+  root.querySelectorAll('[data-acc]').forEach(el => el.onclick = () => accDrawer(el.dataset.acc));
+  root.querySelectorAll('[data-deal]').forEach(el => el.onclick = () => dealDrawer(el.dataset.deal));
+  root.querySelectorAll('[data-nbf]').forEach(el => el.onclick = () => { S.nbF = Number(el.dataset.nbf); S.nbView = 'list'; render(); });
+  root.querySelectorAll('[data-nbv]').forEach(el => el.onclick = () => { S.nbView = el.dataset.nbv; render(); });
+  root.querySelectorAll('[data-set]').forEach(el => { if (!el.dataset.do) el.onclick = e => { e.preventDefault(); S.tab = 'settings'; S.set = el.dataset.set; render(); }; });
+  root.querySelectorAll('[data-stage]').forEach(el => el.onchange = async () => {
+    const r = getRec('deal', el.dataset.stage); const stage = Number(el.value);
+    try { await save('deal', r.id, { ...r.data, stage }, r.region); if (stage === 3) await wonToAccount(r.id); render(); } catch (x) { toast(x.message); }
+  });
+  root.querySelectorAll('[data-delinc]').forEach(el => el.onclick = async () => { if (confirmDel('this incentive')) { await remove('incentive', el.dataset.delinc).catch(x => toast(x.message)); render(); } });
+  root.querySelectorAll('[data-deluser]').forEach(el => el.onclick = async () => { if (!confirmDel(el.dataset.deluser)) return; try { await api('/api/users/' + encodeURIComponent(el.dataset.deluser), { method: 'DELETE' }); await loadAll(); render(); toast('Removed'); } catch (x) { toast(x.message); } });
+  root.querySelectorAll('[data-delreg]').forEach(el => el.onclick = async e => { e.preventDefault(); await saveRegions(regions().filter(r => r !== el.dataset.delreg)); });
+  root.querySelectorAll('[data-do]').forEach(el => el.onclick = e => { e.stopPropagation(); doAct(el.dataset.do, el); });
+  const q = root.querySelector('#q'); if (q) q.oninput = () => { S.q = q.value; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); };
+  const ss = root.querySelector('#secSel'); if (ss) ss.onchange = () => { S.sec = ss.value; render(); };
+  const csv = root.querySelector('#csvFile'); if (csv) csv.onchange = () => importCsv(csv.files[0]);
+  const uf = root.querySelector('#userForm'); if (uf) uf.onsubmit = async e => { e.preventDefault(); try { await api('/api/users', { method: 'POST', body: Object.fromEntries(new FormData(uf)) }); await loadAll(); render(); toast('Added. Send them the web address and their temporary password.'); } catch (x) { toast(x.message); } };
+  const rf = root.querySelector('#regForm'); if (rf) rf.onsubmit = async e => { e.preventDefault(); const n = new FormData(rf).get('name').trim(); if (n && !regions().includes(n)) await saveRegions([...regions(), n]); };
+  const rl = root.querySelector('#rulesForm'); if (rl) rl.onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(rl)); try { await save('setting', 'commission', { rate: Number(f.rate), bonus: Number(f.bonus) }, null); await save('setting', 'alerts', { quietDays: Number(f.quiet) }, null); toast('Saved'); } catch (x) { toast(x.message); } };
+  const pw = root.querySelector('#pwForm'); if (pw) pw.onsubmit = async e => { e.preventDefault(); try { await api('/api/password', { method: 'POST', body: Object.fromEntries(new FormData(pw)) }); pw.reset(); toast('Password changed. Other devices were signed out.'); } catch (x) { toast(x.message); } };
+}
+const confirmDel = what => window.confirm('Delete ' + what + '? This can’t be undone.');
+async function saveRegions(list) {
+  try {
+    const existing = R('region').map(r => r.data.name);
+    if (!existing.length) await api('/api/records/bulk', { method: 'POST', body: { records: DEFAULT_REGIONS.map(n => ({ kind: 'region', id: 'r_' + n.replace(/\W/g, ''), data: { name: n } })) } });
+    await loadAll();
+    for (const r of R('region')) if (!list.includes(r.data.name)) await remove('region', r.id);
+    for (const n of list) if (!R('region').some(r => r.data.name === n)) await save('region', 'r_' + n.replace(/\W/g, '').slice(0, 40) + '_' + Date.now().toString(36), { name: n }, null);
+    renderShell(); render(); toast('Regions saved');
+  } catch (x) { toast(x.message); }
+}
+async function doAct(a, el) {
+  try {
+    if (a === 'close') closeDrawer();
+    else if (a === 'newAcc') accDrawer(null);
+    else if (a === 'newDeal') dealDrawer(null);
+    else if (a === 'goSet') { S.tab = 'settings'; S.set = el.dataset.set; render(); }
+    else if (a === 'newInc') incDrawer();
+    else if (a === 'export') exportCsv();
+    else if (a === 'csvTemplate') download('closepoint-accounts-template.csv', 'name,contact,email,phone,suburb,region,rep,section,last order,this month\nExample Cafe,Sam Lee,sam@example.com,0400 000 000,Burleigh,QLD,,active,2026-12-01,1200\n', 'text/csv');
+    else if (a === 'logOrder') {
+      const id = el.dataset.id, r = getRec('account', id), amt = Number($('#oAmt').value), date = $('#oDate').value || today();
+      if (!amt) return toast('Enter an amount');
+      const months = { ...(r.data.months || {}) }; months[date.slice(0, 7)] = Number(months[date.slice(0, 7)] || 0) + amt;
+      const lastOrder = !r.data.lastOrder || date > r.data.lastOrder ? date : r.data.lastOrder;
+      const section = ['notselling', 'archived'].includes(r.data.section) ? 'active' : r.data.section;
+      await save('account', id, { ...r.data, months, lastOrder, section }, r.region); toast('Order logged'); accDrawer(id); render();
+    }
+    else if (a === 'addNote') {
+      const id = el.dataset.id, r = getRec('account', id), t = $('#noteTxt').value.trim(); if (!t) return;
+      await save('account', id, { ...r.data, notes: [...(r.data.notes || []), { at: today(), by: S.me.name, text: t.slice(0, 2000) }].slice(-100) }, r.region); accDrawer(id);
+    }
+    else if (a === 'delAcc') { if (confirmDel('this account')) { await remove('account', el.dataset.id); closeDrawer(); render(); } }
+    else if (a === 'delDeal') { if (confirmDel('this lead')) { await remove('deal', el.dataset.id); closeDrawer(); render(); } }
+    else if (a === 'sample') await loadSample();
+    else if (a === 'exportAll') { const j = await api('/api/export'); download('closepoint-export-' + today() + '.json', JSON.stringify(j, null, 2), 'application/json'); }
+    else if (a === 'audit') { const j = await api('/api/audit'); $('#auditOut').innerHTML = `<table>${j.log.map(l => `<tr><td><small>${esc(l.at.replace('T', ' ').slice(0, 16))}</small></td><td>${esc(l.user_email)}</td><td>${esc(l.action)} ${esc(l.kind || '')}</td></tr>`).join('')}</table>`; }
+    else if (a === 'mfaSetup') {
+      const j = await api('/api/mfa/setup', { method: 'POST' });
+      $('#mfaStep').innerHTML = `<p style="margin-top:14px">1. In your authenticator app, choose <b>add account → enter a setup key</b>, and type this key:</p><code class="key">${esc(j.secret.match(/.{1,4}/g).join(' '))}</code>
+        <p>On your phone? <a href="${esc(j.uri)}">Tap here to add it</a>.</p><label>2. Type the 6-digit code it shows</label><input id="mfaCode" inputmode="numeric" maxlength="6"><div class="row"><button class="btn sm" data-do="mfaEnable">Turn on</button></div>`;
+      bind($('#mfaStep'));
+    }
+    else if (a === 'mfaEnable') { await api('/api/mfa/enable', { method: 'POST', body: { code: $('#mfaCode').value } }); S.me.mfa = true; render(); toast('Two-step login is on'); }
+    else if (a === 'mfaOff') { await api('/api/mfa/disable', { method: 'POST', body: { code: $('#mfaOff').value } }); S.me.mfa = false; render(); toast('Two-step login is off'); }
+  } catch (x) { toast(x.message); }
+}
+function incDrawer() {
+  openDrawer(`<h2 style="text-transform:uppercase">New <span style="font-weight:300">incentive</span></h2><form id="incForm">
+    <label>Name</label><input name="name" required maxlength="80" placeholder="e.g. December push"><div class="f2">
+    <div><label>Sales target ($)</label><input name="target" type="number" min="1" required></div><div><label>Ends</label><input name="ends" type="date" required></div>
+    <div><label>Reward</label><input name="reward" maxlength="80" placeholder="e.g. Team lunch"></div><div><label>Region</label><select name="region">${isNat() ? '<option value="">All regions</option>' : ''}${regOpts(S.region)}</select></div></div>
+    <div class="row"><button class="btn" type="submit">Save incentive</button></div></form>`);
+  $('#incForm').onsubmit = async e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); try { await save('incentive', uid('i'), { name: f.name, target: Number(f.target), ends: f.ends, reward: f.reward }, f.region || null); closeDrawer(); render(); } catch (x) { toast(x.message); } };
+}
+
+// ---------- CSV ----------
+function parseCsv(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+async function importCsv(file) {
+  if (!file) return;
+  const rows = parseCsv(await file.text()); if (rows.length < 2) return toast('That file has no rows.');
+  const h = rows[0].map(x => x.trim().toLowerCase());
+  const col = (...names) => h.findIndex(x => names.includes(x));
+  const ci = { name: col('name', 'business', 'business name', 'account', 'company'), contact: col('contact', 'contact name'), email: col('email'), phone: col('phone', 'mobile'), suburb: col('suburb', 'city', 'town'), region: col('region', 'state'), rep: col('rep', 'owner', 'account manager'), section: col('section', 'status'), last: col('last order', 'last_order', 'lastorder'), month: col('this month', 'sales') };
+  if (ci.name < 0) return toast('We need a "name" column.');
+  const secMap = { active: 'active', new: 'new', reseller: 'reseller', distributor: 'reseller', 'not selling': 'notselling', notselling: 'notselling', archived: 'archived' };
+  const regs = regions(), cur = monthKey();
+  const recs = rows.slice(1).map((r, i) => {
+    const g = k => ci[k] >= 0 ? (r[ci[k]] || '').trim() : '';
+    if (!g('name')) return null;
+    const reg = regs.find(x => x.toLowerCase() === g('region').toLowerCase()) || (S.region === 'National' ? regs[0] : S.region);
+    const months = {}; if (g('month')) months[cur] = Number(g('month').replace(/[$,]/g, '')) || 0;
+    const last = /^\d{4}-\d{2}-\d{2}$/.test(g('last')) ? g('last') : '';
+    return { kind: 'account', id: 'a_imp' + Date.now().toString(36) + i, region: reg, data: { name: g('name'), contact: g('contact'), email: g('email'), phone: g('phone'), suburb: g('suburb'), rep: g('rep'), section: secMap[g('section').toLowerCase()] || 'active', months, lastOrder: last, notes: [], created: today() } };
+  }).filter(Boolean);
+  $('#csvOut').textContent = 'Importing ' + recs.length + ' accounts…';
+  try { await api('/api/records/bulk', { method: 'POST', body: { records: recs } }); await loadAll(); $('#csvOut').textContent = 'Imported ' + recs.length + ' accounts.'; toast('Imported ' + recs.length + ' accounts'); }
+  catch (x) { $('#csvOut').textContent = x.message; }
+}
+function exportCsv() {
+  const cur = monthKey();
+  const cell = v => { v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  let rows;
+  if (S.sec === 'business') rows = [['name', 'contact', 'email', 'phone', 'region', 'stage', 'value'], ...deals().map(d => [d.data.name, d.data.contact, d.data.email, d.data.phone, d.region, STAGES[d.data.stage || 0], d.data.value])];
+  else rows = [['name', 'contact', 'email', 'phone', 'suburb', 'region', 'rep', 'section', 'last order', 'this month'], ...currentList().map(a => [a.data.name, a.data.contact, a.data.email, a.data.phone, a.data.suburb, a.region, a.data.rep, a.data.section, a.data.lastOrder, salesIn(a, cur)])];
+  download('closepoint-' + S.sec + '-' + today() + '.csv', rows.map(r => r.map(cell).join(',')).join('\n'), 'text/csv');
+}
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+
+// ---------- sample data (fictional) ----------
+async function loadSample() {
+  if (!isAdmin()) return toast('Only an admin can load sample data.');
+  if (R('account').length && !window.confirm('Add sample accounts alongside your own data?')) return;
+  const reps = S.team.map(t => t.name).concat(['Jess Carter (sample)', 'Liam Ng (sample)', 'Priya Shah (sample)']).slice(0, 4);
+  const names = ['Saltwater Coffee Roasters', 'Harbour Fitness Co', 'Greenleaf Grocers', 'Northside Auto Care', 'Bloom Florist Studio', 'Peak Physio', 'Coastline Hardware', 'Urban Pantry', 'Riverbend Vet Clinic', 'Summit Office Supplies', 'Bright Smile Dental', 'Seaside Bakehouse', 'Ironbark Builders', 'Little Sprouts Childcare', 'Copper Kettle Cafe', 'Westgate Pharmacy', 'Driftwood Surf Shop', 'Maple & Co Interiors', 'Redline Mechanics', 'Golden Wattle Motel', 'Blue Gum Pilates', 'Cornerstone Electrical', 'Fresh Fields Organics', 'Highgate Hair Studio', 'Tidal Plumbing', 'Kookaburra Kitchens', 'Parkview Medical', 'Starlight Dance Academy', 'Granite Gym', 'Sunset Pet Supplies'];
+  const sub = { QLD: 'Burleigh', NSW: 'Parramatta', VIC: 'Fitzroy', WA: 'Fremantle', SA: 'Glenelg', TAS: 'Hobart', NT: 'Darwin City', ACT: 'Braddon', NZ: 'Ponsonby' };
+  const regs = regions(), ms = lastMonths(6), recs = [];
+  const sections = ['active', 'active', 'active', 'active', 'new', 'reseller', 'notselling', 'archived'];
+  names.forEach((n, i) => {
+    const months = {}; ms.forEach((m, j) => { if ((i + j) % 5) months[m] = Math.round((800 + ((i * 397 + j * 211) % 4200)) / 10) * 10; });
+    const ago = [2, 5, 9, 14, 21, 35, 48, 63][i % 8], lo = new Date(Date.now() - ago * 86400000).toISOString().slice(0, 10);
+    recs.push({ kind: 'account', id: 'a_s' + i, region: regs[i % regs.length], data: { name: n, contact: ['Sam', 'Alex', 'Jordan', 'Taylor', 'Morgan', 'Casey'][i % 6] + ' ' + ['Lee', 'Patel', 'Brown', 'Nguyen', 'Smith'][i % 5], email: 'hello@example.com', phone: '0400 000 ' + String(100 + i), suburb: sub[regs[i % regs.length]] || '', rep: reps[i % reps.length], section: sections[i % sections.length], months, lastOrder: lo, notes: [{ at: today(), by: 'Sample', text: 'Sample note. Delete when you add real data.' }], created: i % 8 === 4 ? today() : '2025-06-01', sample: true } });
+  });
+  ['Oceanic Brewing', 'Tallwood Joinery', 'Pinnacle Realty', 'Lagoon Swim School', 'Hillcrest Bakery', 'Metro Cycle Hub', 'Wildflower Spa', 'Bayside Bookkeeping', 'Northwind Logistics', 'Crescent Yoga'].forEach((n, i) => {
+    recs.push({ kind: 'deal', id: 'd_s' + i, region: regs[i % regs.length], data: { name: n, contact: ['Riley', 'Quinn', 'Avery', 'Jamie'][i % 4] + ' Walker', email: 'hello@example.com', value: 500 + i * 250, stage: i % 4 === 3 ? 2 : i % 3, rep: reps[i % reps.length], note: 'Sample lead.', sample: true } });
+  });
+  const ends = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+  recs.push({ kind: 'incentive', id: 'i_s1', region: null, data: { name: 'Summer push (sample)', target: 60000, ends, reward: 'Team lunch' } });
+  if (!R('region').length) DEFAULT_REGIONS.forEach(n => recs.push({ kind: 'region', id: 'r_' + n, region: null, data: { name: n } }));
+  await api('/api/records/bulk', { method: 'POST', body: { records: recs } });
+  await loadAll(); renderShell(); S.tab = 'overview'; render(); toast('Sample data loaded');
+}
+
+function installHelp() {
+  openDrawer(`<h2 style="text-transform:uppercase">Save <span style="font-weight:300">to your phone</span></h2>
+  <div class="card" style="margin-top:14px"><h3>iPhone or iPad</h3><ol><li>Open this page in Safari.</li><li>Tap the Share button.</li><li>Tap <b>Add to Home Screen</b>.</li></ol></div>
+  <div class="card" style="margin-top:12px"><h3>Android</h3><ol><li>Open this page in Chrome.</li><li>Tap the ⋮ menu.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol></div>`);
+}
+
+// ---------- start ----------
+(async () => {
+  const t = store.get('cp_token');
+  if (location.hash === '#signup') { $('#fLogin').classList.add('hide'); $('#fSignup').classList.remove('hide'); }
+  if (t) { try { await startSession(t); } catch { signOut(true); } }
+})();
+</script>
+</body>
+</html>
