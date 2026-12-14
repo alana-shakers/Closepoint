@@ -12,8 +12,8 @@
 
 const SESSION_DAYS = 30;
 const SETTINGS_KINDS = ['rule', 'region', 'template', 'setting', 'course'];
-const REP_WRITE_KINDS = ['account', 'deal', 'todo'];
-const ALL_KINDS = [...SETTINGS_KINDS, 'account', 'deal', 'todo', 'staff', 'incentive', 'campaign'];
+const REP_WRITE_KINDS = ['account', 'deal', 'todo', 'progress'];
+const ALL_KINDS = [...SETTINGS_KINDS, 'account', 'deal', 'todo', 'staff', 'incentive', 'campaign', 'progress'];
 const MAX_DATA = 64 * 1024;
 
 const enc = new TextEncoder();
@@ -392,7 +392,7 @@ function cleanRecord(u, kind, id, body) {
   const data = body.data;
   if (!data || typeof data !== 'object') return { error: 'Missing data.' };
   const text = JSON.stringify(data);
-  if (text.length > MAX_DATA) return { error: 'Record is too large.' };
+  if (text.length > (kind === 'course' ? 512 * 1024 : MAX_DATA)) return { error: 'Record is too large.' };
   let region = body.region == null ? null : clip(body.region, 40);
   if (!isNational(u) && !SETTINGS_KINDS.includes(kind)) region = u.region; // non-national users always save into their own region
   return { kind, id, region, owner: clip(body.owner || u.email, 120), text };
@@ -401,6 +401,9 @@ function cleanRecord(u, kind, id, body) {
 async function putRecord(env, u, kind, id, body) {
   const r = cleanRecord(u, kind, id, body);
   if (r.error) return err(400, r.error);
+  // Training progress: people can only record their own.
+  if (kind === 'progress' && u.role !== 'admin' && !id.startsWith('pr_' + u.id + '_')) return err(403, 'You can only save your own training progress.');
+  if (kind === 'progress') r.owner = u.email;
   const existing = await env.DB.prepare('SELECT region FROM records WHERE workspace_id = ? AND kind = ? AND id = ?').bind(u.workspace_id, kind, id).first();
   if (existing && !canWrite(u, kind, existing.region)) return err(403, 'You can’t change this record.');
   if (!canWrite(u, kind, r.region)) return err(403, 'You can’t save this here.');

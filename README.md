@@ -18,6 +18,10 @@ This is **version 1 (sprint 1)**. It is a separate app from the QLD Dashboard, w
 - **New business.** List or board view. Click a stage to see only those leads. Setting a lead to **Won** makes it a new account.
 - **Account panel.** Details, 6-month sales history, log an order, notes, and email and call buttons.
 - **State dropdown.** National plus each state on its own. Admins can add regions.
+- **Training portal.**
+  - Admins build their own courses: modules with lesson text, a YouTube, Vimeo or Loom video, and a multiple-choice quiz. A score of 80% passes.
+  - Everyone works through published courses and gets a printable certificate when they finish.
+  - Managers see a team progress table.
 - **Commission.** Percentage of sales plus a bonus per new account, set by the admin.
 - **Settings.**
   - Getting started, accounts (add one, or import a CSV), team, regions, commission and alerts, security, and data.
@@ -35,7 +39,7 @@ This is **version 1 (sprint 1)**. It is a separate app from the QLD Dashboard, w
   - `POST /api/ghl/status` with `active`, `past_due`, `cancelled` or `paused` changes access. Cancelled workspaces become read-only and team members are signed out.
   - Both calls need the header `x-closepoint-key` set to the `GHL_KEY` value.
 
-Planned for sprint 2: campaign emails, the training portal, one-click PDF reports, and business card scanning.
+Planned for sprint 2: campaign emails, one-click PDF reports, and business card scanning.
 
 ## Files
 
