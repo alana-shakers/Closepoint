@@ -13,7 +13,7 @@
 const SESSION_DAYS = 30;
 const SETTINGS_KINDS = ['rule', 'region', 'template', 'setting', 'course'];
 const REP_WRITE_KINDS = ['account', 'deal', 'todo', 'progress'];
-const ALL_KINDS = [...SETTINGS_KINDS, 'account', 'deal', 'todo', 'staff', 'incentive', 'campaign', 'progress'];
+const ALL_KINDS = [...SETTINGS_KINDS, 'account', 'deal', 'todo', 'staff', 'incentive', 'campaign', 'progress', 'email'];
 const MAX_DATA = 64 * 1024;
 
 const enc = new TextEncoder();
@@ -392,7 +392,7 @@ function cleanRecord(u, kind, id, body) {
   const data = body.data;
   if (!data || typeof data !== 'object') return { error: 'Missing data.' };
   const text = JSON.stringify(data);
-  if (text.length > (kind === 'course' ? 512 * 1024 : MAX_DATA)) return { error: 'Record is too large.' };
+  if (text.length > (kind === 'course' ? 512 * 1024 : kind === 'email' ? 256 * 1024 : MAX_DATA)) return { error: 'Record is too large.' };
   let region = body.region == null ? null : clip(body.region, 40);
   if (!isNational(u) && !SETTINGS_KINDS.includes(kind)) region = u.region; // non-national users always save into their own region
   return { kind, id, region, owner: clip(body.owner || u.email, 120), text };

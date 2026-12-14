@@ -93,6 +93,32 @@ tr.click{cursor:pointer}tr.click:hover td{background:#fff}
 .lead .r{width:22px;font-weight:800;color:var(--fire)}
 .lead .nm{flex:1}
 .empty{padding:30px;text-align:center;color:var(--slate);background:var(--cream);border:1px dashed var(--line)}
+/* email builder */
+.ebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ebar input{flex:1;min-width:180px}
+.eb{display:grid;grid-template-columns:400px 1fr;gap:16px;align-items:start}
+.epanel{background:var(--cream);border:1px solid var(--line);padding:14px;max-height:calc(100vh - 190px);overflow-y:auto;position:sticky;top:120px}
+.epanel details{border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:10px}
+.epanel summary{cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.blk{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);padding:8px 10px;margin:6px 0;cursor:pointer}
+.blk.on{border-color:var(--ink);box-shadow:inset 3px 0 var(--fire)}
+.blk .ty{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--slate);width:62px;flex:none}
+.blk .sm{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+.blk button{background:none;border:0;cursor:pointer;padding:2px 5px;color:var(--slate);font-size:14px}.blk button:hover{color:var(--fireD)}
+.adds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 12px}
+.adds button{background:var(--ink);color:#fff;border:0;padding:8px 4px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
+.adds button:hover{background:var(--forest)}
+.bedit{background:#fff;border:1px solid var(--ink);padding:12px;margin-top:6px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 8px}
+input[type=color]{padding:2px;height:38px}
+.eprev{background:var(--stone);border:1px solid var(--line);padding:12px}
+.eprev .tools{margin-bottom:10px}
+.eprev iframe{display:block;margin:0 auto;border:0;background:#fff;width:100%;height:calc(100vh - 230px);min-height:520px;transition:max-width .25s}
+.starters{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+.starter{background:var(--cream);border:1px solid var(--line);padding:16px;cursor:pointer;text-align:left;border-top:3px solid var(--fire)}
+.starter:hover{border-color:var(--ink)}
+.starter b{display:block;margin-bottom:4px}
+@media(max-width:1024px){.eb{grid-template-columns:1fr}.epanel{position:static;max-height:none}.eprev iframe{height:640px}}
 /* training */
 .courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .course{background:var(--cream);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;border-top:3px solid var(--fire)}
@@ -224,6 +250,7 @@ select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/s
   <nav id="nav">
     <button class="t" data-tab="overview">Overview</button>
     <div class="dd" id="accDD"><button class="t" data-tab="accounts" id="accBtn">Accounts ▾</button></div>
+    <button class="t" data-tab="campaigns">Campaigns</button>
     <button class="t" data-tab="commission">Commission</button>
     <button class="t" data-tab="training">Training</button>
     <button class="t" data-tab="settings">Settings</button>
@@ -380,7 +407,7 @@ $('#nav').onclick = e => {
 };
 $('#ddm').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; S.tab = 'accounts'; S.sec = b.dataset.sec; S.q = ''; render(); };
 
-const PAGES = { overview: 'Overview', commission: 'Commission', training: 'Training', settings: 'Settings' };
+const PAGES = { campaigns: 'Campaigns', overview: 'Overview', commission: 'Commission', training: 'Training', settings: 'Settings' };
 function curLabel() { return S.tab === 'accounts' ? SECTIONS.find(x => x[0] === S.sec)[1] : PAGES[S.tab]; }
 function drawMenu() {
   $('#mCur').textContent = curLabel();
@@ -388,7 +415,7 @@ function drawMenu() {
   $('#mmenu').innerHTML = b(S.tab === 'overview', 'data-mtab="overview"', 'Overview')
     + `<button class="acc${S.tab === 'accounts' ? ' on' : ''}" data-macc aria-expanded="${!!S.accOpen}"><span>Accounts</span><i class="arw${S.accOpen ? ' open' : ''}">▾</i></button>`
     + (S.accOpen ? SECTIONS.map(([k, l]) => b(S.tab === 'accounts' && S.sec === k, `data-msec="${k}"`, l, 'sub')).join('') : '')
-    + b(S.tab === 'commission', 'data-mtab="commission"', 'Commission') + b(S.tab === 'training', 'data-mtab="training"', 'Training') + b(S.tab === 'settings', 'data-mtab="settings"', 'Settings');
+    + b(S.tab === 'campaigns', 'data-mtab="campaigns"', 'Campaigns') + b(S.tab === 'commission', 'data-mtab="commission"', 'Commission') + b(S.tab === 'training', 'data-mtab="training"', 'Training') + b(S.tab === 'settings', 'data-mtab="settings"', 'Settings');
 }
 $('#mBtn').onclick = e => { e.stopPropagation(); const m = $('#mmenu'); if (m.classList.contains('hide')) { S.accOpen = S.tab === 'accounts'; drawMenu(); } m.classList.toggle('hide'); $('#mBtn').setAttribute('aria-expanded', !m.classList.contains('hide')); };
 $('#mmenu').onclick = e => {
@@ -408,7 +435,7 @@ function tabs(items, cur, attr, label) {
 function render() {
   document.querySelectorAll('#nav .t').forEach(t => t.classList.toggle('on', t.dataset.tab === S.tab));
   const m = $('#main');
-  m.innerHTML = ({ overview: vOverview, accounts: vAccounts, commission: vCommission, training: vTraining, settings: vSettings })[S.tab]();
+  m.innerHTML = ({ campaigns: vCampaigns, overview: vOverview, accounts: vAccounts, commission: vCommission, training: vTraining, settings: vSettings })[S.tab]();
   drawMenu();
   bind(m);
 }
@@ -564,6 +591,174 @@ async function wonToAccount(dealId) {
   toast('Won! ' + r.data.name + ' is now in New accounts');
 }
 
+
+
+// ---------- campaigns: HTML email builder ----------
+const FONTS = { clean: 'Arial,Helvetica,sans-serif', classic: 'Georgia,"Times New Roman",serif', modern: '"Trebuchet MS",Helvetica,sans-serif' };
+const MERGES = [['first_name', 'First name'], ['contact', 'Contact name'], ['business', 'Business name'], ['rep', 'Your rep'], ['company', 'Your company']];
+const GHL_MERGE = { first_name: '{{contact.first_name}}', contact: '{{contact.name}}', business: '{{contact.company_name}}', email: '{{contact.email}}', rep: '{{user.name}}', company: '{{location.name}}' };
+const BLOCK_TYPES = { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider', spacer: 'Space', social: 'Sign-off' };
+function newBlock(type) {
+  const id = uid('b');
+  return ({
+    heading: { id, type, text: 'Your headline here', size: 28, align: 'left' },
+    text: { id, type, text: 'Hi {{first_name}},\n\nWrite your message here. Use **bold**, *italics* and [links](https://example.com).', align: 'left' },
+    button: { id, type, label: 'Order now', url: 'https://', align: 'left' },
+    image: { id, type, src: '', alt: '', url: '', width: 100 },
+    divider: { id, type },
+    spacer: { id, type, h: 24 },
+    social: { id, type, text: 'Cheers,\n{{rep}}\n{{company}}' },
+  })[type];
+}
+function starter(kind) {
+  const b = t => newBlock(t), x = (t, o) => Object.assign(b(t), o);
+  const base = { name: '', subject: '', preheader: '', logo: '', brand: '#1E2620', accent: '#E9744B', bg: '#F5F1EB', font: 'clean', footer: '{{company}}\nYou’re receiving this because you buy from us. ', blocks: [] };
+  if (kind === 'promo') return { ...base, name: 'Promotion', subject: '{{first_name}}, this month’s deal for {{business}}', preheader: 'Limited time only', blocks: [
+    x('image', { src: '', alt: 'Promotion banner' }), x('heading', { text: '20% off this month', size: 32, align: 'center' }),
+    x('text', { text: 'Hi {{first_name}},\n\nFor the rest of the month, **{{business}}** gets 20% off our best sellers. Stock is limited, so get in early.', align: 'center' }),
+    x('button', { label: 'Claim the deal', align: 'center' }), x('spacer', {}), x('social', {})] };
+  if (kind === 'checkin') return { ...base, name: 'Check-in', subject: 'Quick check-in, {{first_name}}', preheader: 'Anything you need this week?', blocks: [
+    x('text', { text: 'Hi {{first_name}},\n\nIt’s been a little while since your last order, so I wanted to check in. Anything running low at {{business}}?\n\nJust hit reply and I’ll sort it.' }), x('social', {})] };
+  if (kind === 'news') return { ...base, name: 'Newsletter', subject: 'What’s new this month', preheader: 'New products, tips and dates', blocks: [
+    x('heading', { text: 'What’s new this month' }), x('image', {}), x('text', { text: '**New in range.** Tell them about your newest product in a sentence or two.' }), x('button', { label: 'See the range' }),
+    x('divider', {}), x('heading', { text: 'Tip of the month', size: 22 }), x('text', { text: 'Share one useful tip that helps them sell more.' }), x('divider', {}), x('social', {})] };
+  return { ...base, name: 'Untitled email', blocks: [b('heading'), b('text'), b('button'), b('social')] };
+}
+function fmt(t) {
+  let h = esc(t);
+  h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+  h = h.replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:|tel:|\{\{)[^)\s]+)\)/g, (m, txt, url) => `<a href="${url}" style="color:inherit;text-decoration:underline">${txt}</a>`);
+  return h;
+}
+const safeUrl = u => /^(https?:\/\/|mailto:|tel:|\{\{)/.test(String(u || '').trim()) ? esc(String(u).trim()) : '#';
+const safeColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#1E2620';
+function emailHtml(t) {
+  const font = FONTS[t.font] || FONTS.clean, brand = safeColor(t.brand), accent = safeColor(t.accent), bg = safeColor(t.bg);
+  const row = (inner, pad = '12px 40px') => `<tr><td class="px" style="padding:${pad};font-family:${font};color:#333333;font-size:16px;line-height:1.6">${inner}</td></tr>`;
+  const al = a => ['left', 'center', 'right'].includes(a) ? a : 'left';
+  const paras = (txt, a) => String(txt || '').split(/\n\s*\n/).map(p => `<p style="margin:0 0 16px;text-align:${al(a)}">${fmt(p).replace(/\n/g, '<br>')}</p>`).join('');
+  const body = (t.blocks || []).map(b => {
+    if (b.type === 'heading') return row(`<h1 style="margin:0;font-family:${font};font-size:${Math.min(48, Math.max(16, Number(b.size) || 28))}px;line-height:1.2;color:${brand};text-align:${al(b.align)}">${fmt(b.text)}</h1>`);
+    if (b.type === 'text') return row(paras(b.text, b.align), '8px 40px');
+    if (b.type === 'social') return row(paras(b.text), '8px 40px');
+    if (b.type === 'button') return row(`<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="${al(b.align)}" style="margin:${b.align === 'center' ? '0 auto' : '0'}"><tr><td bgcolor="${accent}" style="background:${accent}"><a href="${safeUrl(b.url)}" style="display:inline-block;padding:14px 30px;font-family:${font};font-size:15px;font-weight:bold;letter-spacing:1px;text-transform:uppercase;color:#ffffff;text-decoration:none">${esc(b.label)}</a></td></tr></table>`, '14px 40px');
+    if (b.type === 'image') {
+      const w = Math.min(100, Math.max(20, Number(b.width) || 100));
+      const img = b.src ? `<img src="${safeUrl(b.src)}" alt="${esc(b.alt)}" width="${Math.round(520 * w / 100)}" style="display:block;width:${w}%;max-width:100%;height:auto;border:0;margin:0 auto">`
+        : `<div style="background:#eeeeee;color:#999999;text-align:center;padding:60px 10px;font-family:${font};font-size:13px">Add an image link</div>`;
+      return row(b.url ? `<a href="${safeUrl(b.url)}">${img}</a>` : img, '12px 40px');
+    }
+    if (b.type === 'divider') return row(`<div style="border-top:1px solid #e2ded7;font-size:0;line-height:0">&nbsp;</div>`, '16px 40px');
+    if (b.type === 'spacer') return `<tr><td style="height:${Math.min(120, Math.max(4, Number(b.h) || 24))}px;font-size:0;line-height:0">&nbsp;</td></tr>`;
+    return '';
+  }).join('');
+  const logo = t.logo ? `<tr><td class="px" style="padding:28px 40px 8px"><img src="${safeUrl(t.logo)}" alt="Logo" height="40" style="display:block;height:40px;width:auto;border:0"></td></tr>` : `<tr><td style="height:24px;font-size:0">&nbsp;</td></tr>`;
+  const footer = `<tr><td class="px" style="padding:24px 40px 30px;background:${brand};font-family:${font};font-size:12px;line-height:1.6;color:#cfd6d0">${fmt(t.footer || '').replace(/\n/g, '<br>')}<br><a href="{{unsubscribe_url}}" style="color:#ffffff;text-decoration:underline">Unsubscribe</a></td></tr>`;
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>${esc(t.subject || '')}</title>
+<style>@media (max-width:620px){.wrap{width:100%!important}.px{padding-left:22px!important;padding-right:22px!important}h1{font-size:26px!important}}</style></head>
+<body style="margin:0;padding:0;background:${bg}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(t.preheader || '')}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${bg}"><tr><td align="center" style="padding:24px 10px">
+<table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#ffffff;border-top:4px solid ${accent}">
+${logo}
+${body}
+<tr><td style="height:20px;font-size:0">&nbsp;</td></tr>
+${footer}
+</table></td></tr></table></body></html>`;
+}
+function mergeVars(acc) {
+  const d = acc ? acc.data : { contact: 'Sam Lee', name: 'Example Cafe', rep: S.me.name, email: 'sam@example.com' };
+  return { first_name: String(d.contact || '').split(' ')[0] || 'there', contact: d.contact || '', business: d.name || '', rep: d.rep || S.me.name, company: S.ws.name, email: d.email || '', unsubscribe_url: '#' };
+}
+const fillMerge = (html, v) => html.replace(/\{\{(\w+)\}\}/g, (m, k) => k in v ? esc(v[k]) : m);
+function ghlHtml(t) { return emailHtml(t).replace(/\{\{(\w+)\}\}/g, (m, k) => GHL_MERGE[k] || m); }
+
+function vCampaigns() {
+  if (S.em) return emBuilder();
+  const canEdit = S.me.role !== 'rep', list = R('email').filter(inRegion).sort((a, b) => String(b.data.updated || '').localeCompare(a.data.updated || ''));
+  return `<div class="head"><h2>Campaigns <span>email builder</span></h2></div>
+  ${canEdit ? `<h3 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px">Start a new email</h3><div class="starters">
+    ${[['blank', 'Blank', 'Heading, text, button and sign-off'], ['promo', 'Promotion', 'Banner, offer and a big button'], ['checkin', 'Check-in', 'A short personal note for quiet accounts'], ['news', 'Newsletter', 'News, a tip and links']].map(([k, t, d]) => `<button class="starter" data-emnew="${k}"><b>${t}</b><small class="muted">${d}</small></button>`).join('')}</div>` : ''}
+  <h3 style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px">Saved emails</h3>
+  ${list.length ? `<div class="tablewrap"><table><tr><th>Email</th><th class="hm">Subject</th><th class="hm">Updated</th><th></th></tr>${list.map(e => `<tr><td><b>${esc(e.data.name)}</b></td><td class="hm">${esc(e.data.subject)}</td><td class="hm">${esc(e.data.updated || '')}</td><td><button class="btn sm ghost" data-emopen="${esc(e.id)}">${canEdit ? 'Open' : 'View'}</button></td></tr>`).join('')}</table></div>` : '<div class="empty">No saved emails yet.</div>'}`;
+}
+function emBuilder() {
+  const t = S.em.data, sel = t.blocks.find(b => b.id === S.emSel), canEdit = S.me.role !== 'rep';
+  const sumOf = b => b.type === 'image' ? (b.alt || b.src || 'No image yet') : b.type === 'divider' ? '———' : b.type === 'spacer' ? b.h + 'px' : b.type === 'button' ? b.label : String(b.text || '').split('\n')[0];
+  const accOpts = accounts().slice(0, 300).map(a => `<option value="${esc(a.id)}"${a.id === S.emAcc ? ' selected' : ''}>${esc(a.data.name)}</option>`).join('');
+  return `<button class="back" data-do="emClose">‹ All emails</button>
+  <div class="ebar"><input data-ek="name" value="${esc(t.name)}" placeholder="Email name" aria-label="Email name">
+    ${canEdit ? '<button class="btn sm fire" data-do="emSave">Save</button>' : ''}<button class="btn sm" data-do="emCopy">Copy HTML</button><button class="btn sm ghost" data-do="emGhl">Copy for Go High Level</button><button class="btn sm ghost" data-do="emDownload">Download</button>
+    ${canEdit && S.em.id ? '<button class="btn sm ghost" data-do="emDelete">Delete</button>' : ''}</div>
+  <div class="eb"><div class="epanel">
+    <label>Subject line</label><input data-ek="subject" value="${esc(t.subject)}" maxlength="150">
+    <label>Preview text (shows after the subject in the inbox)</label><input data-ek="preheader" value="${esc(t.preheader)}" maxlength="150">
+    <details style="margin-top:12px"><summary>Brand and style</summary>
+      <label>Logo image link</label><input data-ek="logo" value="${esc(t.logo)}" placeholder="https://… (png or jpg)">
+      <div class="f3"><div><label>Headings</label><input type="color" data-ek="brand" value="${esc(safeColor(t.brand))}"></div><div><label>Buttons</label><input type="color" data-ek="accent" value="${esc(safeColor(t.accent))}"></div><div><label>Background</label><input type="color" data-ek="bg" value="${esc(safeColor(t.bg))}"></div></div>
+      <label>Font</label><select data-ek="font">${Object.keys(FONTS).map(k => `<option value="${k}"${t.font === k ? ' selected' : ''}>${{ clean: 'Clean (Arial)', classic: 'Classic (Georgia)', modern: 'Modern (Trebuchet)' }[k]}</option>`).join('')}</select>
+      <label>Footer (your business name and why they get this email)</label><textarea data-ek="footer" rows="3">${esc(t.footer)}</textarea>
+      <p class="muted" style="font-size:12px">An Unsubscribe link is always added. Australian law requires one in marketing emails.</p>
+    </details>
+    <label>Blocks</label>
+    ${t.blocks.map((b, i) => `<div class="blk ${b.id === S.emSel ? 'on' : ''}" data-emsel="${esc(b.id)}"><span class="ty">${BLOCK_TYPES[b.type]}</span><span class="sm">${esc(sumOf(b))}</span>
+      <button data-emmv="${i},-1" title="Move up" aria-label="Move up">↑</button><button data-emmv="${i},1" title="Move down" aria-label="Move down">↓</button><button data-emdup="${i}" title="Duplicate" aria-label="Duplicate">⧉</button><button data-emdel="${i}" title="Remove" aria-label="Remove">✕</button></div>
+      ${b.id === S.emSel ? blockEditor(b) : ''}`).join('') || '<p class="muted">No blocks yet. Add one below.</p>'}
+    <div class="adds">${Object.entries(BLOCK_TYPES).map(([k, l]) => `<button data-emadd="${k}">+ ${l}</button>`).join('')}</div>
+    <p class="muted" style="font-size:12px">Merge fields: ${MERGES.map(([k, l]) => `<code title="${l}">{{${k}}}</code>`).join(' ')}. They fill in for each account when sent.</p>
+  </div>
+  <div class="eprev"><div class="tools">${tabs([['desktop', 'Computer'], ['mobile', 'Phone']], S.emView, 'emview', 'Preview:')}<div style="flex:1"></div>
+    <select id="emAcc" style="max-width:260px" aria-label="Preview as"><option value="">Preview with sample details</option>${accOpts}</select></div>
+    <iframe id="emFrame" title="Email preview" sandbox="allow-same-origin" style="max-width:${S.emView === 'mobile' ? '375px' : '100%'}"></iframe></div></div>`;
+}
+function blockEditor(b) {
+  const f = (k, label, v, extra = '') => `<label>${label}</label><input data-bk="${k}" value="${esc(v)}" ${extra}>`;
+  const ta = (k, label, v, rows = 5) => `<label>${label}</label><textarea data-bk="${k}" rows="${rows}">${esc(v)}</textarea>`;
+  const alignSel = v => `<label>Align</label><select data-bk="align">${['left', 'center', 'right'].map(a => `<option${v === a ? ' selected' : ''}>${a}</option>`).join('')}</select>`;
+  let h = '';
+  if (b.type === 'heading') h = ta('text', 'Heading', b.text, 2) + `<div class="f2"><div><label>Size</label><input type="number" data-bk="size" min="16" max="48" value="${esc(b.size)}"></div><div>${alignSel(b.align)}</div></div>`;
+  if (b.type === 'text') h = ta('text', 'Text (blank line = new paragraph)', b.text, 7) + alignSel(b.align);
+  if (b.type === 'social') h = ta('text', 'Sign-off', b.text, 4);
+  if (b.type === 'button') h = f('label', 'Button words', b.label, 'maxlength="40"') + f('url', 'Link', b.url, 'placeholder="https://"') + alignSel(b.align);
+  if (b.type === 'image') h = f('src', 'Image link (png, jpg or gif)', b.src, 'placeholder="https://…"') + f('alt', 'Describe the image', b.alt) + f('url', 'Click-through link (optional)', b.url) + `<label>Width (%)</label><input type="number" data-bk="width" min="20" max="100" value="${esc(b.width)}"><p class="muted" style="font-size:12px">Use an image already online, for example from your Go High Level media library.</p>`;
+  if (b.type === 'spacer') h = `<label>Height (px)</label><input type="number" data-bk="h" min="4" max="120" value="${esc(b.h)}">`;
+  if (b.type === 'divider') h = '<p class="muted" style="margin:0">A thin line to separate sections.</p>';
+  return `<div class="bedit">${h}</div>`;
+}
+function emPreview() {
+  const fr = $('#emFrame'); if (!fr || !S.em) return;
+  const acc = S.emAcc ? getRec('account', S.emAcc) : null;
+  fr.srcdoc = fillMerge(emailHtml(S.em.data), mergeVars(acc));
+}
+let emTimer;
+function bindBuilder(root) {
+  if (!S.em) return;
+  const t = S.em.data, dirty = () => { S.emDirty = true; clearTimeout(emTimer); emTimer = setTimeout(emPreview, 150); };
+  root.querySelectorAll('[data-ek]').forEach(el => el.oninput = () => { t[el.dataset.ek] = el.value; dirty(); });
+  root.querySelectorAll('[data-bk]').forEach(el => el.oninput = () => {
+    const b = t.blocks.find(x => x.id === S.emSel); if (!b) return;
+    b[el.dataset.bk] = el.type === 'number' ? Number(el.value) : el.value; dirty();
+    if (el.tagName === 'SELECT') return;
+    const sm = root.querySelector(`.blk[data-emsel="${S.emSel}"] .sm`); if (sm && ['text', 'label', 'alt'].includes(el.dataset.bk)) sm.textContent = String(el.value).split('\n')[0];
+  });
+  root.querySelectorAll('select[data-bk]').forEach(el => el.onchange = el.oninput);
+  root.querySelectorAll('select[data-ek]').forEach(el => el.onchange = el.oninput);
+  root.querySelectorAll('[data-emsel]').forEach(el => el.onclick = e => { if (e.target.closest('button')) return; S.emSel = S.emSel === el.dataset.emsel ? null : el.dataset.emsel; render(); });
+  root.querySelectorAll('[data-emadd]').forEach(el => el.onclick = () => { const b = newBlock(el.dataset.emadd); const i = t.blocks.findIndex(x => x.id === S.emSel); t.blocks.splice(i >= 0 ? i + 1 : t.blocks.length, 0, b); S.emSel = b.id; S.emDirty = true; render(); });
+  root.querySelectorAll('[data-emmv]').forEach(el => el.onclick = () => { const [i, d] = el.dataset.emmv.split(',').map(Number), j = i + d; if (j < 0 || j >= t.blocks.length) return; [t.blocks[i], t.blocks[j]] = [t.blocks[j], t.blocks[i]]; S.emDirty = true; render(); });
+  root.querySelectorAll('[data-emdup]').forEach(el => el.onclick = () => { const i = Number(el.dataset.emdup), c = { ...JSON.parse(JSON.stringify(t.blocks[i])), id: uid('b') }; t.blocks.splice(i + 1, 0, c); S.emSel = c.id; S.emDirty = true; render(); });
+  root.querySelectorAll('[data-emdel]').forEach(el => el.onclick = () => { t.blocks.splice(Number(el.dataset.emdel), 1); S.emDirty = true; render(); });
+  root.querySelectorAll('[data-emview]').forEach(el => el.onclick = () => { S.emView = el.dataset.emview; render(); });
+  const acc = root.querySelector('#emAcc'); if (acc) acc.onchange = () => { S.emAcc = acc.value; emPreview(); };
+  emPreview();
+}
+async function copyText(text, msg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  toast(msg);
+}
+window.addEventListener('beforeunload', e => { if (S.emDirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- training ----------
 const courses = () => R('course').slice().sort((a, b) => String(a.data.title).localeCompare(b.data.title));
@@ -761,6 +956,9 @@ function bind(root) {
   root.querySelectorAll('[data-delinc]').forEach(el => el.onclick = async () => { if (confirmDel('this incentive')) { await remove('incentive', el.dataset.delinc).catch(x => toast(x.message)); render(); } });
   root.querySelectorAll('[data-deluser]').forEach(el => el.onclick = async () => { if (!confirmDel(el.dataset.deluser)) return; try { await api('/api/users/' + encodeURIComponent(el.dataset.deluser), { method: 'DELETE' }); await loadAll(); render(); toast('Removed'); } catch (x) { toast(x.message); } });
   root.querySelectorAll('[data-delreg]').forEach(el => el.onclick = async e => { e.preventDefault(); await saveRegions(regions().filter(r => r !== el.dataset.delreg)); });
+  root.querySelectorAll('[data-emnew]').forEach(el => el.onclick = () => { S.em = { id: null, data: starter(el.dataset.emnew) }; S.emSel = null; S.emDirty = false; render(); window.scrollTo(0, 0); });
+  root.querySelectorAll('[data-emopen]').forEach(el => el.onclick = () => { const r = getRec('email', el.dataset.emopen); S.em = { id: r.id, region: r.region, data: JSON.parse(JSON.stringify(r.data)) }; S.emSel = null; S.emDirty = false; render(); window.scrollTo(0, 0); });
+  bindBuilder(root);
   root.querySelectorAll('[data-trv]').forEach(el => el.onclick = () => { S.trv = el.dataset.trv; S.trc = S.trm = null; render(); });
   root.querySelectorAll('[data-trvgo]').forEach(el => el.onclick = () => { S.trv = el.dataset.trvgo; render(); });
   root.querySelectorAll('[data-trc]').forEach(el => el.onclick = () => { S.trc = el.dataset.trc; S.trm = null; render(); window.scrollTo(0, 0); });
@@ -823,6 +1021,12 @@ async function doAct(a, el) {
     else if (a === 'delDeal') { if (confirmDel('this lead')) { await remove('deal', el.dataset.id); closeDrawer(); render(); } }
     else if (a === 'sample') await loadSample();
     else if (a === 'newCourse') courseDrawer(null);
+    else if (a === 'emClose') { if (S.emDirty && !window.confirm('Leave without saving your changes?')) return; S.em = null; S.emDirty = false; render(); }
+    else if (a === 'emSave') { const id = S.em.id || uid('e'); S.em.data.updated = today(); await save('email', id, S.em.data, S.em.id ? S.em.region : undefined); S.em.id = id; S.em.region = getRec('email', id).region; S.emDirty = false; toast('Email saved'); render(); }
+    else if (a === 'emCopy') copyText(emailHtml(S.em.data), 'HTML copied. Paste it into your email tool\u2019s code editor.');
+    else if (a === 'emGhl') copyText(ghlHtml(S.em.data), 'Copied with Go High Level merge fields. Paste into a Code (HTML) email.');
+    else if (a === 'emDownload') download((S.em.data.name || 'email').replace(/[^\w -]/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.html', emailHtml(S.em.data), 'text/html');
+    else if (a === 'emDelete') { if (confirmDel('this email')) { await remove('email', S.em.id); S.em = null; S.emDirty = false; render(); } }
     else if (a === 'delCourse') { if (confirmDel('this course and its modules')) { await remove('course', S.editCourse); closeDrawer(); render(); } }
     else if (a === 'markDone') { await saveProgress(S.trc, S.trm, null); toast('Module complete'); render(); }
     else if (a === 'cert') printCert();
