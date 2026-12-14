@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Welcome to Closepoint</title>
+<meta name="theme-color" content="#1E2620">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#FFFDF9;--sand:#F5F1EB;--line:#E2DED7;--ink:#1E2620;--slate:#4E6870;--fire:#E9744B;--fireD:#c4562f}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--sand);color:var(--ink);font:15px/1.5 Outfit,system-ui,sans-serif;padding:24px}
+.box{background:var(--cream);border:1px solid var(--line);padding:34px;width:min(440px,100%)}
+.logo{font-weight:800;font-size:24px;letter-spacing:-.02em}.logo b{color:var(--fire)}
+h1{font-size:24px;font-weight:800;text-transform:uppercase;margin:18px 0 4px}h1 span{font-weight:300}
+p{color:var(--slate);margin:0 0 10px}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--slate);margin:12px 0 4px}
+input{width:100%;border:1px solid var(--line);background:#fff;padding:10px;font:inherit;border-radius:0}
+input:focus{outline:2px solid var(--fire);outline-offset:-1px}
+button{width:100%;margin-top:18px;background:var(--fire);color:#fff;border:0;padding:14px;font:inherit;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+button:hover{background:var(--fireD)}button:disabled{opacity:.6}
+.msg{color:#9b2c2c;margin-top:10px;min-height:1em;font-size:14px}
+a{color:var(--fireD)}
+</style>
+</head>
+<body>
+<form class="box" id="f">
+  <div class="logo">Closepoint<b>.</b></div>
+  <h1>Welcome <span>aboard</span></h1>
+  <p>Your workspace is ready. Create a password to get in.</p>
+  <label for="pw">New password (10+ characters)</label><input id="pw" type="password" minlength="10" autocomplete="new-password" required>
+  <label for="pw2">Type it again</label><input id="pw2" type="password" minlength="10" autocomplete="new-password" required>
+  <button id="go" type="submit">Open my workspace</button>
+  <div class="msg" id="msg"></div>
+  <p style="margin-top:14px;font-size:13px">Already set your password? <a href="/">Sign in</a></p>
+</form>
+<script>
+'use strict';
+const token = new URLSearchParams(location.search).get('t') || '';
+history.replaceState(null, '', '/welcome');
+const $ = s => document.querySelector(s);
+if (!token) $('#msg').innerHTML = 'This link is missing its code. Open the link from your welcome email again.';
+$('#f').onsubmit = async e => {
+  e.preventDefault(); $('#msg').textContent = '';
+  if ($('#pw').value !== $('#pw2').value) { $('#msg').textContent = 'Those passwords don’t match.'; return; }
+  $('#go').disabled = true;
+  try {
+    const r = await fetch('/api/welcome', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, password: $('#pw').value }) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'Something went wrong.');
+    try { localStorage.setItem('cp_token', j.token); } catch {}
+    location.replace('/');
+  } catch (x) { $('#msg').textContent = x.message; $('#go').disabled = false; }
+};
+</script>
+</body>
+</html>

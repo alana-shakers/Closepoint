@@ -684,7 +684,7 @@ function installHelp() {
 
 // ---------- start ----------
 (async () => {
-  try { const c = await api('/api/config'); if (c.stripe) document.querySelectorAll('[data-go="signup"]').forEach(a => { a.onclick = () => { location.href = '/signup'; }; }); if (c.stripe && location.hash === '#signup') { location.href = '/signup'; return; } } catch {}
+  try { const c = await api('/api/config'); if (c.signupUrl) { document.querySelectorAll('[data-go="signup"]').forEach(a => { a.onclick = () => { location.href = c.signupUrl; }; }); if (location.hash === '#signup') { location.href = c.signupUrl; return; } } } catch {}
   const t = store.get('cp_token');
   if (location.hash === '#signup') { $('#fLogin').classList.add('hide'); $('#fSignup').classList.remove('hide'); }
   if (t) { try { await startSession(t); } catch { signOut(true); } }

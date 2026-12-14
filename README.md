@@ -30,6 +30,10 @@ This is **version 1 (sprint 1)**. It is a separate app from the QLD Dashboard, w
   - The workspace is created automatically after checkout, and the person is signed straight in.
   - Seat limits per plan. Admins manage cards, users and invoices from **Billing and plan**.
   - If a subscription ends, the workspace becomes read-only, but customers can still export their data.
+- **Go High Level sign-ups (alternative to Stripe Checkout).** GHL takes the order and payment, then its workflows call Closepoint:
+  - `POST /api/ghl/provision` creates the workspace and returns a one-time `/welcome` link, valid for 7 days, for the customer to set their password. If `GHL_INBOUND_WEBHOOK` is set, the link is also posted back to GHL.
+  - `POST /api/ghl/status` with `active`, `past_due`, `cancelled` or `paused` changes access. Cancelled workspaces become read-only and team members are signed out.
+  - Both calls need the header `x-closepoint-key` set to the `GHL_KEY` value.
 
 Planned for sprint 2: campaign emails, the training portal, one-click PDF reports, and business card scanning.
 
@@ -38,6 +42,7 @@ Planned for sprint 2: campaign emails, the training portal, one-click PDF report
 | File | What it is |
 |---|---|
 | `index.html` | The app people use |
+| `welcome.html` | Set-password page for GHL sign-ups (served at /welcome) |
 | `signup.html` | Plan picker and Stripe sign-up page (served at /signup) |
 | `_worker.js` | The server: logins, permissions, saving data |
 | `schema.sql` | Database tables |
@@ -55,6 +60,16 @@ Planned for sprint 2: campaign emails, the training portal, one-click PDF report
    - Output directory: `/`.
 5. In the Pages project, go to **Settings → Bindings** and add a **D1 database** binding named `DB` that points to `closepoint`.
 6. Add the custom domain, for example `app.closepoint.com.au`.
+
+### Go High Level settings
+
+| Name | What |
+|---|---|
+| `GHL_KEY` | A long random password that GHL sends with each call. Encrypt it. |
+| `GHL_INBOUND_WEBHOOK` | The URL of the GHL workflow's Inbound Webhook trigger |
+| `SIGNUP_URL` | Your GHL order form address. The app's Create workspace link goes there. |
+
+Once `GHL_KEY` is set, free sign-up is switched off automatically.
 
 ### Stripe settings (Pages → Settings → Variables and secrets)
 

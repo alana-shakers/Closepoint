@@ -237,9 +237,85 @@ async function billingPortal(request, env, u) {
   return json({ url: s.url });
 }
 
+
+// ---------- Go High Level ----------
+// GHL takes the order and payment, then calls these from workflow webhook actions.
+// Env: GHL_KEY (shared secret, sent as header x-closepoint-key), optional GHL_INBOUND_WEBHOOK
+// (a GHL inbound-webhook URL that receives the set-password link).
+const sha256 = async t => b64(await crypto.subtle.digest('SHA-256', enc.encode(t)));
+const ghlOk = (request, env) => !!env.GHL_KEY && safeEq(request.headers.get('x-closepoint-key') || '', env.GHL_KEY);
+const STATUS_MAP = { active: 'active', paid: 'active', trial: 'trialing', trialing: 'trialing', past_due: 'past_due', failed: 'past_due', overdue: 'past_due', cancelled: 'canceled', canceled: 'canceled', cancel: 'canceled', paused: 'unpaid', unpaid: 'unpaid' };
+
+async function setupLink(request, env, userId) {
+  const token = randomId(32);
+  await env.DB.prepare('DELETE FROM setup_tokens WHERE user_id = ?').bind(userId).run();
+  await env.DB.prepare('INSERT INTO setup_tokens (token_hash, user_id, expires_at) VALUES (?, ?, ?)').bind(await sha256(token), userId, Date.now() + 7 * 86400000).run();
+  return new URL(request.url).origin + '/welcome?t=' + token;
+}
+
+async function ghlProvision(request, env, body) {
+  if (!ghlOk(request, env)) return err(401, 'Bad key');
+  const email = clip(body.email, 120).toLowerCase(), name = clip(body.name || body.full_name || [body.first_name, body.last_name].filter(Boolean).join(' '), 80) || email;
+  const company = clip(body.company || body.company_name, 80) || name;
+  const plan = PLANS[String(body.plan || '').toLowerCase()] ? String(body.plan).toLowerCase() : 'team';
+  if (!validEmail(email)) return err(400, 'A valid email is needed.');
+  const p = PLANS[plan], qty = Math.min(p.max, Math.max(p.min, Math.floor(Number(body.users) || p.min)));
+  let u = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  if (u && u.pw_hash) {
+    await env.DB.prepare(`UPDATE workspaces SET status = 'trialing' WHERE id = ? AND status IN ('canceled','unpaid')`).bind(u.workspace_id).run();
+    return json({ ok: true, existing: true, link: new URL(request.url).origin + '/' });
+  }
+  if (!u) {
+    const wsId = 'ws_' + randomId(9), userId = 'u_' + randomId(9), at = now();
+    const trialEnds = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO workspaces (id, name, plan, status, trial_ends, stripe_customer, seats, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(wsId, company, plan, 'trialing', trialEnds, null, p.seats(qty), at),
+      env.DB.prepare(`INSERT INTO users (id, workspace_id, email, name, role, region, pw_hash, pw_salt, created_at) VALUES (?, ?, ?, ?, 'admin', 'National', '', '', ?)`)
+        .bind(userId, wsId, email, name, at),
+    ]);
+    await audit(env, { workspace_id: wsId, email }, 'workspace_created:ghl:' + plan);
+    u = { id: userId };
+  }
+  const link = await setupLink(request, env, u.id);
+  if (env.GHL_INBOUND_WEBHOOK) {
+    try { await fetch(env.GHL_INBOUND_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, contact_id: body.contact_id || null, closepoint_link: link, plan, users: qty }) }); }
+    catch (e) { console.error('ghl inbound', e); }
+  }
+  return json({ ok: true, link });
+}
+
+async function ghlStatus(request, env, body) {
+  if (!ghlOk(request, env)) return err(401, 'Bad key');
+  const email = clip(body.email, 120).toLowerCase(), status = STATUS_MAP[String(body.status || '').toLowerCase()];
+  if (!status) return err(400, 'Status must be active, past_due, cancelled or paused.');
+  const u = await env.DB.prepare('SELECT workspace_id FROM users WHERE email = ? AND role = \'admin\'').bind(email).first();
+  if (!u) return err(404, 'No Closepoint admin with that email.');
+  const seats = body.users && body.plan && PLANS[String(body.plan).toLowerCase()] ? PLANS[String(body.plan).toLowerCase()].seats(Number(body.users)) : null;
+  await env.DB.prepare('UPDATE workspaces SET status = ?, seats = COALESCE(?, seats) WHERE id = ?').bind(status, seats, u.workspace_id).run();
+  if (status === 'canceled') await env.DB.prepare('DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE workspace_id = ? AND role != \'admin\')').bind(u.workspace_id).run();
+  await audit(env, { workspace_id: u.workspace_id, email: 'ghl' }, 'status:' + status);
+  return json({ ok: true, status });
+}
+
+async function welcome(env, body) {
+  const t = String(body.token || ''), password = String(body.password || '');
+  if (password.length < 10) return err(400, 'Use a password of at least 10 characters.');
+  const row = await env.DB.prepare('SELECT * FROM setup_tokens WHERE token_hash = ?').bind(await sha256(t)).first();
+  if (!row || row.expires_at < Date.now()) return err(400, 'This link has expired. Ask us for a new one at contact@designspirestudio.com.au.');
+  const { hash, salt } = await hashPassword(password);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?').bind(hash, salt, row.user_id),
+    env.DB.prepare('DELETE FROM setup_tokens WHERE user_id = ?').bind(row.user_id),
+  ]);
+  const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first();
+  await audit(env, u, 'password_set');
+  return json({ token: await createSession(env, u.id) });
+}
+
 // ---------- handlers ----------
 async function signup(env, body) {
-  if (env.SIGNUP_OPEN === 'false' || (stripeOn(env) && env.SIGNUP_OPEN !== 'true')) return err(403, 'Please start your trial from the sign-up page.');
+  if (env.SIGNUP_OPEN === 'false' || ((stripeOn(env) || env.GHL_KEY) && env.SIGNUP_OPEN !== 'true')) return err(403, 'Please start your trial from the sign-up page.');
   const company = clip(body.company, 80), name = clip(body.name, 80), email = clip(body.email, 120).toLowerCase(), password = String(body.password || '');
   if (!company || !name || !validEmail(email)) return err(400, 'Please fill in your company, name and a valid email.');
   if (password.length < 10) return err(400, 'Use a password of at least 10 characters.');
@@ -262,7 +338,7 @@ async function login(env, body) {
   const fails = await env.DB.prepare(`SELECT COUNT(*) AS n FROM audit WHERE user_email = ? AND action = 'login_failed' AND at > ?`).bind(email, since).first();
   if (fails && fails.n >= 8) return err(429, 'Too many tries. Wait 15 minutes, then try again.');
   const u = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
-  const ok = u && safeEq((await hashPassword(password, u.pw_salt)).hash, u.pw_hash);
+  const ok = u && u.pw_hash && safeEq((await hashPassword(password, u.pw_salt)).hash, u.pw_hash);
   if (!ok) {
     if (u) await audit(env, u, 'login_failed');
     else await env.DB.prepare('INSERT INTO audit (workspace_id, user_email, action, at) VALUES (?, ?, ?, ?)').bind('-', email, 'login_failed', now()).run();
@@ -428,7 +504,10 @@ async function api(request, env, path) {
   }
   if (path === '/api/signup' && method === 'POST') return signup(env, body);
   if (path === '/api/login' && method === 'POST') return login(env, body);
-  if (path === '/api/config' && method === 'GET') return json({ stripe: stripeOn(env) });
+  if (path === '/api/config' && method === 'GET') return json({ stripe: stripeOn(env), signupUrl: env.SIGNUP_URL || (stripeOn(env) ? '/signup' : null) });
+  if (path === '/api/ghl/provision' && method === 'POST') return ghlProvision(request, env, body);
+  if (path === '/api/ghl/status' && method === 'POST') return ghlStatus(request, env, body);
+  if (path === '/api/welcome' && method === 'POST') return welcome(env, body);
   if (path === '/api/checkout' && method === 'POST') return startCheckout(request, env, body);
   if (path === '/api/checkout/status' && method === 'GET') return checkoutStatus(env, new URL(request.url));
 

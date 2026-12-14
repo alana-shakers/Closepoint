@@ -78,3 +78,10 @@ CREATE TABLE IF NOT EXISTS audit (
   at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS audit_ws ON audit(workspace_id, seq);
+
+-- One-time links that let a new admin set their password (used by Go High Level sign-ups).
+CREATE TABLE IF NOT EXISTS setup_tokens (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  expires_at INTEGER NOT NULL
+);
