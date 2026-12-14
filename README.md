@@ -22,7 +22,7 @@ This is **version 1 (sprint 1)**. It is a separate app from the QLD Dashboard, w
   - Four starting templates. Blocks for headings, text, buttons, images, dividers, spacing and sign-off.
   - Brand colours, logo and font. A live preview at computer and phone sizes, filled in with any account's details.
   - Merge fields, and an Unsubscribe link that is always included (Spam Act).
-  - Output is table-based, inline-styled HTML. Copy it, copy it with Go High Level merge fields, or download it.
+  - Output is table-based, inline-styled HTML. Copy it or download it.
 - **Training portal.**
   - Admins build their own courses: modules with lesson text, a YouTube, Vimeo or Loom video, and a multiple-choice quiz. A score of 80% passes.
   - Everyone works through published courses and gets a printable certificate when they finish.

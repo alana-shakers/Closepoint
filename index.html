@@ -596,7 +596,6 @@ async function wonToAccount(dealId) {
 // ---------- campaigns: HTML email builder ----------
 const FONTS = { clean: 'Arial,Helvetica,sans-serif', classic: 'Georgia,"Times New Roman",serif', modern: '"Trebuchet MS",Helvetica,sans-serif' };
 const MERGES = [['first_name', 'First name'], ['contact', 'Contact name'], ['business', 'Business name'], ['rep', 'Your rep'], ['company', 'Your company']];
-const GHL_MERGE = { first_name: '{{contact.first_name}}', contact: '{{contact.name}}', business: '{{contact.company_name}}', email: '{{contact.email}}', rep: '{{user.name}}', company: '{{location.name}}' };
 const BLOCK_TYPES = { heading: 'Heading', text: 'Text', button: 'Button', image: 'Image', divider: 'Divider', spacer: 'Space', social: 'Sign-off' };
 function newBlock(type) {
   const id = uid('b');
@@ -672,7 +671,6 @@ function mergeVars(acc) {
   return { first_name: String(d.contact || '').split(' ')[0] || 'there', contact: d.contact || '', business: d.name || '', rep: d.rep || S.me.name, company: S.ws.name, email: d.email || '', unsubscribe_url: '#' };
 }
 const fillMerge = (html, v) => html.replace(/\{\{(\w+)\}\}/g, (m, k) => k in v ? esc(v[k]) : m);
-function ghlHtml(t) { return emailHtml(t).replace(/\{\{(\w+)\}\}/g, (m, k) => GHL_MERGE[k] || m); }
 
 function vCampaigns() {
   if (S.em) return emBuilder();
@@ -689,7 +687,7 @@ function emBuilder() {
   const accOpts = accounts().slice(0, 300).map(a => `<option value="${esc(a.id)}"${a.id === S.emAcc ? ' selected' : ''}>${esc(a.data.name)}</option>`).join('');
   return `<button class="back" data-do="emClose">‹ All emails</button>
   <div class="ebar"><input data-ek="name" value="${esc(t.name)}" placeholder="Email name" aria-label="Email name">
-    ${canEdit ? '<button class="btn sm fire" data-do="emSave">Save</button>' : ''}<button class="btn sm" data-do="emCopy">Copy HTML</button><button class="btn sm ghost" data-do="emGhl">Copy for Go High Level</button><button class="btn sm ghost" data-do="emDownload">Download</button>
+    ${canEdit ? '<button class="btn sm fire" data-do="emSave">Save</button>' : ''}<button class="btn sm" data-do="emCopy">Copy HTML</button><button class="btn sm ghost" data-do="emDownload">Download</button>
     ${canEdit && S.em.id ? '<button class="btn sm ghost" data-do="emDelete">Delete</button>' : ''}</div>
   <div class="eb"><div class="epanel">
     <label>Subject line</label><input data-ek="subject" value="${esc(t.subject)}" maxlength="150">
@@ -721,7 +719,7 @@ function blockEditor(b) {
   if (b.type === 'text') h = ta('text', 'Text (blank line = new paragraph)', b.text, 7) + alignSel(b.align);
   if (b.type === 'social') h = ta('text', 'Sign-off', b.text, 4);
   if (b.type === 'button') h = f('label', 'Button words', b.label, 'maxlength="40"') + f('url', 'Link', b.url, 'placeholder="https://"') + alignSel(b.align);
-  if (b.type === 'image') h = f('src', 'Image link (png, jpg or gif)', b.src, 'placeholder="https://…"') + f('alt', 'Describe the image', b.alt) + f('url', 'Click-through link (optional)', b.url) + `<label>Width (%)</label><input type="number" data-bk="width" min="20" max="100" value="${esc(b.width)}"><p class="muted" style="font-size:12px">Use an image already online, for example from your Go High Level media library.</p>`;
+  if (b.type === 'image') h = f('src', 'Image link (png, jpg or gif)', b.src, 'placeholder="https://…"') + f('alt', 'Describe the image', b.alt) + f('url', 'Click-through link (optional)', b.url) + `<label>Width (%)</label><input type="number" data-bk="width" min="20" max="100" value="${esc(b.width)}"><p class="muted" style="font-size:12px">Use an image that\u2019s already online, such as one from your website.</p>`;
   if (b.type === 'spacer') h = `<label>Height (px)</label><input type="number" data-bk="h" min="4" max="120" value="${esc(b.h)}">`;
   if (b.type === 'divider') h = '<p class="muted" style="margin:0">A thin line to separate sections.</p>';
   return `<div class="bedit">${h}</div>`;
@@ -1024,7 +1022,6 @@ async function doAct(a, el) {
     else if (a === 'emClose') { if (S.emDirty && !window.confirm('Leave without saving your changes?')) return; S.em = null; S.emDirty = false; render(); }
     else if (a === 'emSave') { const id = S.em.id || uid('e'); S.em.data.updated = today(); await save('email', id, S.em.data, S.em.id ? S.em.region : undefined); S.em.id = id; S.em.region = getRec('email', id).region; S.emDirty = false; toast('Email saved'); render(); }
     else if (a === 'emCopy') copyText(emailHtml(S.em.data), 'HTML copied. Paste it into your email tool\u2019s code editor.');
-    else if (a === 'emGhl') copyText(ghlHtml(S.em.data), 'Copied with Go High Level merge fields. Paste into a Code (HTML) email.');
     else if (a === 'emDownload') download((S.em.data.name || 'email').replace(/[^\w -]/g, '').trim().replace(/\s+/g, '-').toLowerCase() + '.html', emailHtml(S.em.data), 'text/html');
     else if (a === 'emDelete') { if (confirmDel('this email')) { await remove('email', S.em.id); S.em = null; S.emDirty = false; render(); } }
     else if (a === 'delCourse') { if (confirmDel('this course and its modules')) { await remove('course', S.editCourse); closeDrawer(); render(); } }
