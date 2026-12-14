@@ -27,6 +27,23 @@ const randomId = (n = 16) => b64(crypto.getRandomValues(new Uint8Array(n))).repl
 const clip = (v, n = 200) => String(v == null ? '' : v).trim().slice(0, n);
 const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
+// Tables are created automatically on first use (same as schema.sql).
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS workspaces ( id TEXT PRIMARY KEY, name TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'trial', status TEXT NOT NULL DEFAULT 'trialing', trial_ends TEXT, stripe_customer TEXT, stripe_sub TEXT, seats INTEGER, created_at TEXT NOT NULL )`,
+  `CREATE INDEX IF NOT EXISTS ws_sub ON workspaces(stripe_sub)`,
+  `CREATE TABLE IF NOT EXISTS pending_signups ( id TEXT PRIMARY KEY, company TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL, plan TEXT NOT NULL, seats INTEGER NOT NULL, session_id TEXT, workspace_id TEXT, token_issued INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL )`,
+  `CREATE TABLE IF NOT EXISTS users ( id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), email TEXT NOT NULL UNIQUE, name TEXT NOT NULL, role TEXT NOT NULL CHECK (role IN ('admin','manager','rep')), region TEXT NOT NULL DEFAULT 'National', pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL, totp_secret TEXT, totp_pending TEXT, created_at TEXT NOT NULL, last_login TEXT )`,
+  `CREATE INDEX IF NOT EXISTS users_ws ON users(workspace_id)`,
+  `CREATE TABLE IF NOT EXISTS sessions ( token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires_at INTEGER NOT NULL )`,
+  `CREATE TABLE IF NOT EXISTS records ( workspace_id TEXT NOT NULL REFERENCES workspaces(id), kind TEXT NOT NULL, id TEXT NOT NULL, region TEXT, owner TEXT, data TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT, PRIMARY KEY (workspace_id, kind, id) )`,
+  `CREATE INDEX IF NOT EXISTS records_ws_kind ON records(workspace_id, kind)`,
+  `CREATE TABLE IF NOT EXISTS audit ( seq INTEGER PRIMARY KEY AUTOINCREMENT, workspace_id TEXT NOT NULL, user_email TEXT NOT NULL, action TEXT NOT NULL, kind TEXT, rec_id TEXT, at TEXT NOT NULL )`,
+  `CREATE INDEX IF NOT EXISTS audit_ws ON audit(workspace_id, seq)`,
+  `CREATE TABLE IF NOT EXISTS setup_tokens ( token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires_at INTEGER NOT NULL )`
+];
+let schemaReady = null;
+const ensureSchema = env => schemaReady || (schemaReady = env.DB.batch(SCHEMA.map(q => env.DB.prepare(q))).catch(e => { schemaReady = null; throw e; }));
+
 // ---------- passwords ----------
 async function hashPassword(password, saltB64) {
   const salt = saltB64 ? Uint8Array.from(atob(saltB64), c => c.charCodeAt(0)) : crypto.getRandomValues(new Uint8Array(16));
@@ -543,7 +560,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       if (!env.DB) return err(500, 'The database is not connected. Bind a D1 database as DB.');
-      try { return await api(request, env, url.pathname); }
+      try { await ensureSchema(env); return await api(request, env, url.pathname); }
       catch (e) { console.error(e); return err(500, 'Something went wrong. Please try again.'); }
     }
     return env.ASSETS.fetch(request);
