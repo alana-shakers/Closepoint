@@ -98,9 +98,148 @@ function canWrite(u, kind, region) {
   return true; // manager
 }
 
+
+// ---------- billing (Stripe) ----------
+// Env vars: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and one price id per plan and term:
+// PRICE_STARTER_MONTHLY, PRICE_STARTER_ANNUAL, PRICE_TEAM_MONTHLY, PRICE_TEAM_ANNUAL,
+// PRICE_NATIONAL_MONTHLY, PRICE_NATIONAL_ANNUAL. Optional: STRIPE_AUTOMATIC_TAX=true.
+const PLANS = {
+  starter: { min: 1, max: 1, seats: () => 3 },
+  team: { min: 5, max: 500, seats: q => q },
+  national: { min: 15, max: 2000, seats: q => q },
+};
+const ENDED = ['canceled', 'unpaid', 'incomplete_expired'];
+const stripeOn = env => !!env.STRIPE_SECRET_KEY;
+
+function form(obj, prefix = '', out = new URLSearchParams()) {
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined || v === null) continue;
+    const key = prefix ? `${prefix}[${k}]` : k;
+    if (typeof v === 'object') form(v, key, out); else out.append(key, String(v));
+  }
+  return out;
+}
+async function stripe(env, method, path, params) {
+  const base = env.STRIPE_API || 'https://api.stripe.com';
+  const r = await fetch(base + '/v1/' + path, {
+    method,
+    headers: { authorization: 'Bearer ' + env.STRIPE_SECRET_KEY, 'content-type': 'application/x-www-form-urlencoded', 'stripe-version': '2024-06-20' },
+    body: params ? form(params).toString() : undefined,
+  });
+  const j = await r.json();
+  if (!r.ok) { console.error('stripe', path, JSON.stringify(j)); throw new Error((j.error && j.error.message) || 'Payment provider error'); }
+  return j;
+}
+
+async function startCheckout(request, env, body) {
+  if (!stripeOn(env)) return err(503, 'Online sign-up isn’t switched on yet.');
+  const company = clip(body.company, 80), name = clip(body.name, 80), email = clip(body.email, 120).toLowerCase(), password = String(body.password || '');
+  const plan = PLANS[body.plan] ? body.plan : null, term = body.term === 'annual' ? 'ANNUAL' : 'MONTHLY';
+  if (!company || !name || !validEmail(email)) return err(400, 'Please fill in your company, name and a valid email.');
+  if (password.length < 10) return err(400, 'Use a password of at least 10 characters.');
+  if (!plan) return err(400, 'Choose a plan.');
+  const p = PLANS[plan];
+  const qty = Math.min(p.max, Math.max(p.min, Math.floor(Number(body.users) || p.min)));
+  const price = env[`PRICE_${plan.toUpperCase()}_${term}`];
+  if (!price) return err(503, 'That plan isn’t set up yet. Please email contact@designspirestudio.com.au.');
+  if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first()) return err(409, 'That email already has an account. Sign in instead.');
+  const id = 'p_' + randomId(24);
+  const { hash, salt } = await hashPassword(password);
+  const origin = new URL(request.url).origin;
+  const session = await stripe(env, 'POST', 'checkout/sessions', {
+    mode: 'subscription',
+    customer_email: email,
+    client_reference_id: id,
+    line_items: { 0: { price, quantity: qty } },
+    payment_method_collection: 'always',
+    subscription_data: { trial_period_days: 14, trial_settings: { end_behavior: { missing_payment_method: 'cancel' } }, metadata: { company } },
+    allow_promotion_codes: 'true',
+    automatic_tax: env.STRIPE_AUTOMATIC_TAX === 'true' ? { enabled: 'true' } : undefined,
+    tax_id_collection: env.STRIPE_AUTOMATIC_TAX === 'true' ? { enabled: 'true' } : undefined,
+    success_url: `${origin}/signup?p=${id}&s={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${origin}/signup?cancelled=1`,
+  });
+  await env.DB.prepare('INSERT INTO pending_signups (id, company, name, email, pw_hash, pw_salt, plan, seats, session_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, company, name, email, hash, salt, plan, p.seats(qty), session.id, now()).run();
+  return json({ url: session.url });
+}
+
+// Creates the workspace once Stripe says checkout is complete. Safe to call twice.
+async function provision(env, pendingId, session) {
+  const p = await env.DB.prepare('SELECT * FROM pending_signups WHERE id = ?').bind(pendingId).first();
+  if (!p || p.session_id !== session.id) return null;
+  if (p.workspace_id) return p;
+  if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(p.email).first()) return null;
+  const wsId = 'ws_' + randomId(9), userId = 'u_' + randomId(9), at = now();
+  const trialEnds = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO workspaces (id, name, plan, status, trial_ends, stripe_customer, stripe_sub, seats, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(wsId, p.company, p.plan, 'trialing', trialEnds, session.customer || null, session.subscription || null, p.seats, at),
+    env.DB.prepare('INSERT INTO users (id, workspace_id, email, name, role, region, pw_hash, pw_salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(userId, wsId, p.email, p.name, 'admin', 'National', p.pw_hash, p.pw_salt, at),
+    env.DB.prepare('UPDATE pending_signups SET workspace_id = ? WHERE id = ? AND workspace_id IS NULL').bind(wsId, pendingId),
+  ]);
+  await audit(env, { workspace_id: wsId, email: p.email }, 'workspace_created:' + p.plan);
+  return { ...p, workspace_id: wsId };
+}
+
+// The sign-up page polls this after Stripe sends the person back.
+async function checkoutStatus(env, url) {
+  const id = url.searchParams.get('p') || '', sid = url.searchParams.get('s') || '';
+  let p = await env.DB.prepare('SELECT * FROM pending_signups WHERE id = ?').bind(id).first();
+  if (!p || p.session_id !== sid) return err(404, 'We couldn’t find that sign-up.');
+  if (!p.workspace_id && stripeOn(env)) {
+    const session = await stripe(env, 'GET', 'checkout/sessions/' + encodeURIComponent(sid));
+    if (session.status === 'complete' && session.client_reference_id === id) p = await provision(env, id, session) || p;
+  }
+  if (!p.workspace_id) return json({ ready: false });
+  if (p.token_issued) return json({ ready: true, signIn: true });
+  const u = await env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(p.email).first();
+  await env.DB.prepare('UPDATE pending_signups SET token_issued = 1 WHERE id = ?').bind(id).run();
+  return json({ ready: true, token: await createSession(env, u.id) });
+}
+
+async function verifyStripe(env, raw, header) {
+  if (!env.STRIPE_WEBHOOK_SECRET || !header) return false;
+  const parts = Object.fromEntries(header.split(',').map(x => x.split('=')).filter(x => x[0] === 't').map(x => [x[0], x[1]]));
+  const sigs = header.split(',').filter(x => x.startsWith('v1=')).map(x => x.slice(3));
+  const t = Number(parts.t);
+  if (!t || Math.abs(Date.now() / 1000 - t) > 300) return false;
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.STRIPE_WEBHOOK_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(`${t}.${raw}`)));
+  const hex = [...mac].map(b => b.toString(16).padStart(2, '0')).join('');
+  return sigs.some(s => safeEq(s, hex));
+}
+
+async function webhook(request, env) {
+  const raw = await request.text();
+  if (!(await verifyStripe(env, raw, request.headers.get('stripe-signature')))) return err(400, 'Bad signature');
+  const ev = JSON.parse(raw), o = ev.data && ev.data.object;
+  if (ev.type === 'checkout.session.completed' && o.client_reference_id) await provision(env, o.client_reference_id, o);
+  if (ev.type && ev.type.startsWith('customer.subscription.')) {
+    const status = ev.type === 'customer.subscription.deleted' ? 'canceled' : o.status;
+    const trialEnds = o.trial_end ? new Date(o.trial_end * 1000).toISOString().slice(0, 10) : null;
+    const item = o.items && o.items.data && o.items.data[0];
+    const ws = await env.DB.prepare('SELECT id, plan FROM workspaces WHERE stripe_sub = ?').bind(o.id).first();
+    if (ws) {
+      const seats = item && PLANS[ws.plan] ? PLANS[ws.plan].seats(item.quantity || 1) : null;
+      await env.DB.prepare('UPDATE workspaces SET status = ?, trial_ends = COALESCE(?, trial_ends), seats = COALESCE(?, seats) WHERE id = ?').bind(status, trialEnds, seats, ws.id).run();
+    }
+  }
+  return json({ received: true });
+}
+
+async function billingPortal(request, env, u) {
+  if (u.role !== 'admin') return err(403, 'Only an admin can manage billing.');
+  const ws = await env.DB.prepare('SELECT stripe_customer FROM workspaces WHERE id = ?').bind(u.workspace_id).first();
+  if (!stripeOn(env) || !ws || !ws.stripe_customer) return err(400, 'Billing isn’t set up for this workspace. Email contact@designspirestudio.com.au.');
+  const s = await stripe(env, 'POST', 'billing_portal/sessions', { customer: ws.stripe_customer, return_url: new URL(request.url).origin + '/' });
+  return json({ url: s.url });
+}
+
 // ---------- handlers ----------
 async function signup(env, body) {
-  if (env.SIGNUP_OPEN === 'false') return err(403, 'Sign-ups are closed. Please start your trial from the website.');
+  if (env.SIGNUP_OPEN === 'false' || (stripeOn(env) && env.SIGNUP_OPEN !== 'true')) return err(403, 'Please start your trial from the sign-up page.');
   const company = clip(body.company, 80), name = clip(body.name, 80), email = clip(body.email, 120).toLowerCase(), password = String(body.password || '');
   if (!company || !name || !validEmail(email)) return err(400, 'Please fill in your company, name and a valid email.');
   if (password.length < 10) return err(400, 'Use a password of at least 10 characters.');
@@ -139,7 +278,7 @@ async function login(env, body) {
 }
 
 async function me(env, u) {
-  const ws = await env.DB.prepare('SELECT id, name, plan, status, trial_ends FROM workspaces WHERE id = ?').bind(u.workspace_id).first();
+  const ws = await env.DB.prepare('SELECT id, name, plan, status, trial_ends, seats, stripe_customer IS NOT NULL AS billing FROM workspaces WHERE id = ?').bind(u.workspace_id).first();
   const team = await env.DB.prepare('SELECT * FROM users WHERE workspace_id = ? ORDER BY created_at').bind(u.workspace_id).all();
   return json({ user: publicUser(u), workspace: ws, team: team.results.map(x => ({ name: x.name, role: x.role, region: x.region, email: u.role === 'admin' ? x.email : undefined })) });
 }
@@ -211,6 +350,8 @@ async function addUser(env, u, body) {
   if (!name || !validEmail(email) || !['admin', 'manager', 'rep'].includes(role)) return err(400, 'Please give a name, a valid email and a role.');
   if (password.length < 10) return err(400, 'Give them a temporary password of at least 10 characters.');
   if (await env.DB.prepare('SELECT 1 FROM users WHERE email = ?').bind(email).first()) return err(409, 'That email already has an account.');
+  const ws = await env.DB.prepare('SELECT seats, (SELECT COUNT(*) FROM users WHERE workspace_id = ?) AS used FROM workspaces WHERE id = ?').bind(u.workspace_id, u.workspace_id).first();
+  if (ws && ws.seats && ws.used >= ws.seats) return err(402, `Your plan includes ${ws.seats} users. Add more users in Billing first.`);
   const { hash, salt } = await hashPassword(password);
   await env.DB.prepare('INSERT INTO users (id, workspace_id, email, name, role, region, pw_hash, pw_salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind('u_' + randomId(9), u.workspace_id, email, name, role, region, hash, salt, now()).run();
@@ -278,6 +419,7 @@ async function exportAll(env, u) {
 
 async function api(request, env, path) {
   const method = request.method;
+  if (path === '/api/stripe/webhook' && method === 'POST') return webhook(request, env);
   let body = {};
   if (method === 'POST' || method === 'PUT') {
     const len = Number(request.headers.get('content-length') || 0);
@@ -286,10 +428,18 @@ async function api(request, env, path) {
   }
   if (path === '/api/signup' && method === 'POST') return signup(env, body);
   if (path === '/api/login' && method === 'POST') return login(env, body);
+  if (path === '/api/config' && method === 'GET') return json({ stripe: stripeOn(env) });
+  if (path === '/api/checkout' && method === 'POST') return startCheckout(request, env, body);
+  if (path === '/api/checkout/status' && method === 'GET') return checkoutStatus(env, new URL(request.url));
 
   const u = await auth(request, env);
   if (!u) return err(401, 'Please sign in.');
 
+  if (method !== 'GET' && !['/api/logout', '/api/billing/portal', '/api/password'].includes(path)) {
+    const ws = await env.DB.prepare('SELECT status FROM workspaces WHERE id = ?').bind(u.workspace_id).first();
+    if (ws && ENDED.includes(ws.status)) return err(402, 'Your subscription has ended, so the workspace is read-only. An admin can restart it from Billing.');
+  }
+  if (path === '/api/billing/portal' && method === 'POST') return billingPortal(request, env, u);
   if (path === '/api/logout' && method === 'POST') { await env.DB.prepare('DELETE FROM sessions WHERE token = ?').bind(u.token).run(); return json({ ok: true }); }
   if (path === '/api/me' && method === 'GET') return me(env, u);
   if (path === '/api/records' && method === 'GET') return listRecords(env, u);

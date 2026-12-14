@@ -25,13 +25,20 @@ This is **version 1 (sprint 1)**. It is a separate app from the QLD Dashboard, w
 - **Sample data.** Fictional accounts and leads to explore with, loaded in one click.
 - **Save to phone.** Add it to your home screen like an app.
 
-Planned for sprint 2: Stripe sign-up and billing, campaign emails, the training portal, one-click PDF reports, and business card scanning.
+- **Stripe sign-up and billing.** The website links to `/signup`, where people choose a plan and pay through Stripe Checkout.
+  - 14-day trial with a card required. The trial cancels itself if no card is on file.
+  - The workspace is created automatically after checkout, and the person is signed straight in.
+  - Seat limits per plan. Admins manage cards, users and invoices from **Billing and plan**.
+  - If a subscription ends, the workspace becomes read-only, but customers can still export their data.
+
+Planned for sprint 2: campaign emails, the training portal, one-click PDF reports, and business card scanning.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `index.html` | The app people use |
+| `signup.html` | Plan picker and Stripe sign-up page (served at /signup) |
 | `_worker.js` | The server: logins, permissions, saving data |
 | `schema.sql` | Database tables |
 | `wrangler.toml` | Cloudflare settings |
@@ -49,7 +56,20 @@ Planned for sprint 2: Stripe sign-up and billing, campaign emails, the training 
 5. In the Pages project, go to **Settings → Bindings** and add a **D1 database** binding named `DB` that points to `closepoint`.
 6. Add the custom domain, for example `app.closepoint.com.au`.
 
-Optional: set the environment variable `SIGNUP_OPEN=false` to turn off open sign-up once Stripe sign-up is live.
+### Stripe settings (Pages → Settings → Variables and secrets)
+
+| Name | What |
+|---|---|
+| `STRIPE_SECRET_KEY` | Secret key (sk_live_… or sk_test_…). Encrypt it. |
+| `STRIPE_WEBHOOK_SECRET` | Signing secret from the webhook endpoint (whsec_…). Encrypt it. |
+| `PRICE_STARTER_MONTHLY`, `PRICE_STARTER_ANNUAL` | Price ids (price_…) |
+| `PRICE_TEAM_MONTHLY`, `PRICE_TEAM_ANNUAL` | Price ids, per user |
+| `PRICE_NATIONAL_MONTHLY`, `PRICE_NATIONAL_ANNUAL` | Price ids, per user |
+| `STRIPE_AUTOMATIC_TAX` | `true` to let Stripe Tax add GST |
+
+- Webhook endpoint: `https://YOUR-DOMAIN/api/stripe/webhook`.
+- Events to send: `checkout.session.completed`, `customer.subscription.updated` and `customer.subscription.deleted`.
+- Once `STRIPE_SECRET_KEY` is set, free sign-up without a card is switched off automatically.
 
 ## Run it on your computer
 

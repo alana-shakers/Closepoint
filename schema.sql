@@ -9,6 +9,25 @@ CREATE TABLE IF NOT EXISTS workspaces (
   status TEXT NOT NULL DEFAULT 'trialing',
   trial_ends TEXT,
   stripe_customer TEXT,
+  stripe_sub TEXT,
+  seats INTEGER,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ws_sub ON workspaces(stripe_sub);
+
+-- A sign-up waiting for Stripe checkout to finish. The password is already hashed.
+CREATE TABLE IF NOT EXISTS pending_signups (
+  id TEXT PRIMARY KEY,
+  company TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  pw_hash TEXT NOT NULL,
+  pw_salt TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  seats INTEGER NOT NULL,
+  session_id TEXT,
+  workspace_id TEXT,
+  token_issued INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
 

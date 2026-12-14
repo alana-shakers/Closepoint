@@ -166,6 +166,7 @@ code.key{font-size:15px;letter-spacing:.12em;background:#fff;padding:8px 10px;di
     <select id="region" aria-label="State"></select>
     <div class="user"><button id="userBtn"></button>
       <div class="umenu hide" id="umenu">
+        <button data-act="billing" id="billBtn" class="hide">Billing and plan</button>
         <button data-act="security">Password and two-step login</button>
         <button data-act="install">Save to my phone</button>
         <button data-act="logout">Sign out</button>
@@ -290,10 +291,13 @@ async function signOut(silent) {
 function renderShell() {
   $('#wsName').textContent = S.ws.name;
   $('#userBtn').textContent = S.me.name.split(' ')[0] + ' ▾';
+  const tag = $('#trialTag'); tag.classList.add('hide');
   if (S.ws.status === 'trialing' && S.ws.trial_ends) {
     const d = Math.max(0, Math.ceil((new Date(S.ws.trial_ends) - Date.now()) / 86400000));
-    $('#trialTag').textContent = `Trial: ${d} day${d === 1 ? '' : 's'} left`; $('#trialTag').classList.remove('hide');
-  }
+    tag.textContent = `Trial: ${d} day${d === 1 ? '' : 's'} left`; tag.classList.remove('hide');
+  } else if (S.ws.status === 'past_due') { tag.textContent = 'Payment overdue'; tag.classList.remove('hide'); }
+  else if (['canceled', 'unpaid', 'incomplete_expired'].includes(S.ws.status)) { tag.textContent = 'Subscription ended: read-only'; tag.classList.remove('hide'); }
+  $('#billBtn').classList.toggle('hide', !(isAdmin() && S.ws.billing));
   const sel = $('#region');
   if (isNat()) sel.innerHTML = ['National', ...regions()].map(r => `<option${r === S.region ? ' selected' : ''}>${esc(r)}</option>`).join('');
   else { sel.innerHTML = `<option>${esc(S.me.region)}</option>`; sel.disabled = true; }
@@ -305,6 +309,7 @@ $('#umenu').onclick = e => {
   if (a === 'logout') signOut();
   if (a === 'security') { S.tab = 'settings'; S.set = 'security'; render(); }
   if (a === 'install') installHelp();
+  if (a === 'billing') api('/api/billing/portal', { method: 'POST' }).then(j => { location.href = j.url; }).catch(x => toast(x.message));
 };
 document.addEventListener('click', () => { $('#umenu').classList.add('hide'); $('#ddm').classList.add('hide'); });
 $('#nav').onclick = e => {
@@ -504,7 +509,7 @@ const sStart = () => `<div class="card"><h3>Set up in four steps</h3>
 const sAccounts = () => `<div class="grid2"><div class="card"><h3>Add one account</h3><button class="btn fire" data-do="newAcc">+ Add account</button></div>
   <div class="card"><h3>Import from a spreadsheet</h3><p class="muted">Save your spreadsheet as CSV. The first row needs headings. We read: <b>name</b>, contact, email, phone, suburb, region, rep, section, last order, this month.</p>
   <input type="file" id="csvFile" accept=".csv,text/csv"><div class="row"><button class="btn sm ghost" data-do="csvTemplate">Download a template</button></div><div id="csvOut" class="muted"></div></div></div>`;
-const sTeam = () => `<div class="grid2"><div class="tablewrap"><table><tr><th>Name</th><th class="hm">Email</th><th>Role</th><th>Region</th><th></th></tr>
+const sTeam = () => `${S.ws.seats ? `<p class="muted">Using ${S.team.length} of ${S.ws.seats} users on your plan.${S.ws.billing ? ' Need more? Open <b>Billing and plan</b> from your name menu.' : ''}</p>` : ''}<div class="grid2"><div class="tablewrap"><table><tr><th>Name</th><th class="hm">Email</th><th>Role</th><th>Region</th><th></th></tr>
   ${S.team.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="hm">${esc(t.email || '')}</td><td><span class="tag">${esc(t.role)}</span></td><td>${esc(t.region)}</td><td>${t.email && t.email !== S.me.email ? `<button class="btn sm ghost" data-deluser="${esc(t.email)}">Remove</button>` : ''}</td></tr>`).join('')}</table></div>
   <form class="card" id="userForm"><h3>Add a person</h3><label>Name</label><input name="name" required><label>Email</label><input name="email" type="email" required>
   <div class="f2"><div><label>Role</label><select name="role"><option value="rep">Rep</option><option value="manager">Manager</option><option value="admin">Admin</option></select></div><div><label>Region</label><select name="region"><option>National</option>${regions().map(r => `<option>${esc(r)}</option>`).join('')}</select></div></div>
@@ -679,6 +684,7 @@ function installHelp() {
 
 // ---------- start ----------
 (async () => {
+  try { const c = await api('/api/config'); if (c.stripe) document.querySelectorAll('[data-go="signup"]').forEach(a => { a.onclick = () => { location.href = '/signup'; }; }); if (c.stripe && location.hash === '#signup') { location.href = '/signup'; return; } } catch {}
   const t = store.get('cp_token');
   if (location.hash === '#signup') { $('#fLogin').classList.add('hide'); $('#fSignup').classList.remove('hide'); }
   if (t) { try { await startSession(t); } catch { signOut(true); } }
