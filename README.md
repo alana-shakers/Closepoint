@@ -50,16 +50,14 @@ Planned for sprint 2: campaign emails, the training portal, one-click PDF report
 | `_headers` | Browser security headers |
 | `manifest.webmanifest`, `icon*` | Phone app icon and name |
 
-## Put it online (Cloudflare Pages + D1)
+## Put it online (Cloudflare Worker + D1)
 
-1. Install Wrangler with `npm i -g wrangler`, then run `wrangler login`.
-2. Create the database with `wrangler d1 create closepoint`. Copy the `database_id` it prints into `wrangler.toml`.
-3. Create the tables with `wrangler d1 execute closepoint --remote --file=schema.sql`.
-4. In Cloudflare, go to **Workers & Pages → Create → Pages → Connect to Git** and choose this repo.
-   - Build command: leave blank.
-   - Output directory: `/`.
-5. In the Pages project, go to **Settings → Bindings** and add a **D1 database** binding named `DB` that points to `closepoint`.
-6. Add the custom domain, for example `app.closepoint.com.au`.
+1. In Cloudflare, go to **Workers & Pages → Create → Import a repository** and choose this repo. Leave the deploy command as `npx wrangler deploy`.
+2. Go to **Storage & Databases → D1 → Create** and name it `closepoint`. In its **Console**, paste the contents of `schema.sql` and click Execute.
+3. Copy the database's **Database ID** into the `[[d1_databases]]` block in `wrangler.toml` and uncomment that block. Pushing the change redeploys the app.
+4. Optional: add a custom domain, such as `app.closepoint.com.au`, under the Worker's **Settings → Domains & Routes**.
+
+Secrets and settings go under the Worker's **Settings → Variables and secrets**.
 
 ### Go High Level settings
 
