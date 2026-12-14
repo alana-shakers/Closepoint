@@ -13,8 +13,8 @@ not_found_handling = "none"
 [observability]
 enabled = true
 
-# Database: add once it exists (Storage & Databases -> D1 -> closepoint -> Database ID).
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "closepoint"
-# database_id = "PASTE-ID-HERE"
+# Database (Storage & Databases -> D1 -> closepoint).
+[[d1_databases]]
+binding = "DB"
+database_name = "closepoint"
+database_id = "6646d7dd-bd11-4b27-ae8f-ef8e3acc781c"
