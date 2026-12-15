@@ -27,7 +27,10 @@ This is **version 1 (sprint 1)**. It is a separate app from the QLD Dashboard, w
   - Admins build their own courses: modules with lesson text, a YouTube, Vimeo or Loom video, and a multiple-choice quiz. A score of 80% passes.
   - Everyone works through published courses and gets a printable certificate when they finish.
   - Managers see a team progress table.
-- **Commission.** Percentage of sales plus a bonus per new account, set by the admin.
+- **Reports.** Management, account, quiet accounts, commission, new business and training reports, each downloadable as a PDF or an Excel file.
+- **Business card scanning.** Reads the photo on the device (Tesseract.js, loaded on demand), fills in the details, and saves the card as a lead or an account.
+- **Forgot password.** Sends a one-time 2-hour link through the GHL inbound webhook. Admins can also make a 7-day reset link for any team member.
+- **Commission.** A default rate, a reseller rate, optional rates for each state, and a bonus per new account.
 - **Settings.**
   - Getting started, accounts (add one, or import a CSV), team, regions, commission and alerts, security, and data.
   - Full data download and an audit log.
@@ -50,7 +53,9 @@ Planned for sprint 2: bulk sending from Campaigns, one-click PDF reports, and bu
 
 | File | What it is |
 |---|---|
-| `index.html` | The app people use |
+| `index.html` | The Closepoint website (served at /) |
+| `app/index.html` | The app people use (served at /app/) |
+| `terms.html`, `privacy.html`, `help.html` | Legal and help pages (/terms, /privacy, /help) |
 | `welcome.html` | Set-password page for GHL sign-ups (served at /welcome) |
 | `signup.html` | Plan picker and Stripe sign-up page (served at /signup) |
 | `_worker.js` | The server: logins, permissions, saving data |

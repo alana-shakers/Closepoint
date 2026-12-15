@@ -34,11 +34,12 @@ a{color:var(--fireD)}
   <label for="pw2">Type it again</label><input id="pw2" type="password" minlength="10" autocomplete="new-password" required>
   <button id="go" type="submit">Open my workspace</button>
   <div class="msg" id="msg"></div>
-  <p style="margin-top:14px;font-size:13px">Already set your password? <a href="/">Sign in</a></p>
+  <p style="margin-top:14px;font-size:13px">Already set your password? <a href="/app/">Sign in</a></p>
 </form>
 <script>
 'use strict';
-const token = new URLSearchParams(location.search).get('t') || '';
+const qs = new URLSearchParams(location.search), token = qs.get('t') || '';
+if (qs.get('reset')) { document.querySelector('h1').innerHTML = 'Choose <span>a new password</span>'; document.querySelector('.box p').textContent = 'Type your new password twice. You\u2019ll be signed in straight away, and signed out everywhere else.'; document.querySelector('#go').textContent = 'Save new password'; }
 history.replaceState(null, '', '/welcome');
 const $ = s => document.querySelector(s);
 if (!token) $('#msg').innerHTML = 'This link is missing its code. Open the link from your welcome email again.';
@@ -51,7 +52,7 @@ $('#f').onsubmit = async e => {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error || 'Something went wrong.');
     try { localStorage.setItem('cp_token', j.token); } catch {}
-    location.replace('/');
+    location.replace('/app/');
   } catch (x) { $('#msg').textContent = x.message; $('#go').disabled = false; }
 };
 </script>

@@ -250,7 +250,7 @@ async function billingPortal(request, env, u) {
   if (u.role !== 'admin') return err(403, 'Only an admin can manage billing.');
   const ws = await env.DB.prepare('SELECT stripe_customer FROM workspaces WHERE id = ?').bind(u.workspace_id).first();
   if (!stripeOn(env) || !ws || !ws.stripe_customer) return err(400, 'Billing isn’t set up for this workspace. Email contact@designspirestudio.com.au.');
-  const s = await stripe(env, 'POST', 'billing_portal/sessions', { customer: ws.stripe_customer, return_url: new URL(request.url).origin + '/' });
+  const s = await stripe(env, 'POST', 'billing_portal/sessions', { customer: ws.stripe_customer, return_url: new URL(request.url).origin + '/app/' });
   return json({ url: s.url });
 }
 
@@ -263,11 +263,38 @@ const sha256 = async t => b64(await crypto.subtle.digest('SHA-256', enc.encode(t
 const ghlOk = (request, env) => !!env.GHL_KEY && safeEq(request.headers.get('x-closepoint-key') || '', env.GHL_KEY);
 const STATUS_MAP = { active: 'active', paid: 'active', trial: 'trialing', trialing: 'trialing', past_due: 'past_due', failed: 'past_due', overdue: 'past_due', cancelled: 'canceled', canceled: 'canceled', cancel: 'canceled', paused: 'unpaid', unpaid: 'unpaid' };
 
-async function setupLink(request, env, userId) {
+async function setupLink(request, env, userId, ttlMs = 7 * 86400000, reset = false) {
   const token = randomId(32);
   await env.DB.prepare('DELETE FROM setup_tokens WHERE user_id = ?').bind(userId).run();
-  await env.DB.prepare('INSERT INTO setup_tokens (token_hash, user_id, expires_at) VALUES (?, ?, ?)').bind(await sha256(token), userId, Date.now() + 7 * 86400000).run();
-  return new URL(request.url).origin + '/welcome?t=' + token;
+  await env.DB.prepare('INSERT INTO setup_tokens (token_hash, user_id, expires_at) VALUES (?, ?, ?)').bind(await sha256(token), userId, Date.now() + ttlMs).run();
+  return new URL(request.url).origin + '/welcome?' + (reset ? 'reset=1&' : '') + 't=' + token;
+}
+const toGhl = (env, payload) => env.GHL_INBOUND_WEBHOOK
+  ? fetch(env.GHL_INBOUND_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(e => console.error('ghl inbound', e))
+  : Promise.resolve();
+
+// Forgot password: always answers the same way, so it never reveals who has an account.
+async function forgot(request, env, body) {
+  const email = clip(body.email, 120).toLowerCase();
+  const done = json({ ok: true, message: 'If that email has a Closepoint account, a reset link is on its way. It works for 2 hours.' });
+  if (!validEmail(email)) return done;
+  const since = new Date(Date.now() - 3600000).toISOString();
+  const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM audit WHERE user_email = ? AND action = 'reset_requested' AND at > ?`).bind(email, since).first();
+  if (n && n.n >= 3) return done;
+  const u = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  if (!u) return done;
+  await audit(env, u, 'reset_requested');
+  const link = await setupLink(request, env, u.id, 2 * 3600000, true);
+  await toGhl(env, { event: 'password_reset', email, name: u.name, closepoint_link: link });
+  return done;
+}
+async function adminResetLink(request, env, u, body) {
+  if (u.role !== 'admin') return err(403, 'Only an admin can reset passwords.');
+  const email = clip(body.email, 120).toLowerCase();
+  const t = await env.DB.prepare('SELECT id FROM users WHERE email = ? AND workspace_id = ?').bind(email, u.workspace_id).first();
+  if (!t) return err(404, 'That person isn\u2019t in your workspace.');
+  await audit(env, u, 'reset_link_made', 'user', email);
+  return json({ link: await setupLink(request, env, t.id, 7 * 86400000, true) });
 }
 
 async function ghlProvision(request, env, body) {
@@ -280,7 +307,7 @@ async function ghlProvision(request, env, body) {
   let u = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
   if (u && u.pw_hash) {
     await env.DB.prepare(`UPDATE workspaces SET status = 'trialing' WHERE id = ? AND status IN ('canceled','unpaid')`).bind(u.workspace_id).run();
-    return json({ ok: true, existing: true, link: new URL(request.url).origin + '/' });
+    return json({ ok: true, existing: true, link: new URL(request.url).origin + '/app/' });
   }
   if (!u) {
     const wsId = 'ws_' + randomId(9), userId = 'u_' + randomId(9), at = now();
@@ -295,10 +322,7 @@ async function ghlProvision(request, env, body) {
     u = { id: userId };
   }
   const link = await setupLink(request, env, u.id);
-  if (env.GHL_INBOUND_WEBHOOK) {
-    try { await fetch(env.GHL_INBOUND_WEBHOOK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, contact_id: body.contact_id || null, closepoint_link: link, plan, users: qty }) }); }
-    catch (e) { console.error('ghl inbound', e); }
-  }
+  await toGhl(env, { event: 'welcome', email, contact_id: body.contact_id || null, closepoint_link: link, plan, users: qty });
   return json({ ok: true, link });
 }
 
@@ -324,6 +348,7 @@ async function welcome(env, body) {
   await env.DB.batch([
     env.DB.prepare('UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?').bind(hash, salt, row.user_id),
     env.DB.prepare('DELETE FROM setup_tokens WHERE user_id = ?').bind(row.user_id),
+    env.DB.prepare('DELETE FROM sessions WHERE user_id = ?').bind(row.user_id),
   ]);
   const u = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(row.user_id).first();
   await audit(env, u, 'password_set');
@@ -528,6 +553,7 @@ async function api(request, env, path) {
   if (path === '/api/ghl/provision' && method === 'POST') return ghlProvision(request, env, body);
   if (path === '/api/ghl/status' && method === 'POST') return ghlStatus(request, env, body);
   if (path === '/api/welcome' && method === 'POST') return welcome(env, body);
+  if (path === '/api/forgot' && method === 'POST') return forgot(request, env, body);
   if (path === '/api/checkout' && method === 'POST') return startCheckout(request, env, body);
   if (path === '/api/checkout/status' && method === 'GET') return checkoutStatus(env, new URL(request.url));
 
@@ -547,6 +573,7 @@ async function api(request, env, path) {
   if (m && method === 'PUT') return putRecord(env, u, m[1], m[2], body);
   if (m && method === 'DELETE') return deleteRecord(env, u, m[1], m[2]);
   if (path === '/api/users' && method === 'POST') return addUser(env, u, body);
+  if (path === '/api/users/reset' && method === 'POST') return adminResetLink(request, env, u, body);
   m = path.match(/^\/api\/users\/(.+)$/);
   if (m && method === 'DELETE') return removeUser(env, u, m[1]);
   if (path === '/api/password' && method === 'POST') return changePassword(env, u, body);

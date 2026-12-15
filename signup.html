@@ -70,7 +70,7 @@ a{color:var(--fireD)}
         <button class="btn" id="go" type="submit">Continue to secure payment</button>
         <div class="msg" id="msg"></div>
         <ul class="ticks fine" style="margin-top:14px"><li>Payment handled by Stripe. We never see your card.</li><li>Set it up yourself in an afternoon, or ask about done-for-you setup.</li><li>Your data stays yours. Download it any time.</li></ul>
-        <p class="fine">Already have an account? <a href="/">Sign in</a></p>
+        <p class="fine">Already have an account? <a href="/app/">Sign in</a></p>
       </div>
     </form>
   </div>
@@ -127,12 +127,12 @@ if (q.get('p') && q.get('s')) {
     try {
       const r = await fetch(`/api/checkout/status?p=${encodeURIComponent(q.get('p'))}&s=${encodeURIComponent(q.get('s'))}`);
       const j = await r.json();
-      if (j.token) { try { localStorage.setItem('cp_token', j.token); } catch {} location.replace('/'); return; }
-      if (j.signIn) { $('#waitMsg').innerHTML = 'Your workspace is ready. <a href="/">Sign in</a>.'; return; }
+      if (j.token) { try { localStorage.setItem('cp_token', j.token); } catch {} location.replace('/app/'); return; }
+      if (j.signIn) { $('#waitMsg').innerHTML = 'Your workspace is ready. <a href="/app/">Sign in</a>.'; return; }
       if (!r.ok) { $('#waitMsg').textContent = j.error || 'Something went wrong.'; return; }
     } catch {}
     if (tries < 20) setTimeout(poll, 1500);
-    else $('#waitMsg').innerHTML = 'This is taking longer than usual. Your trial has started, so try <a href="/">signing in</a> in a minute, or email <a href="mailto:contact@designspirestudio.com.au">contact@designspirestudio.com.au</a>.';
+    else $('#waitMsg').innerHTML = 'This is taking longer than usual. Your trial has started, so try <a href="/app/">signing in</a> in a minute, or email <a href="mailto:contact@designspirestudio.com.au">contact@designspirestudio.com.au</a>.';
   };
   poll();
 }
