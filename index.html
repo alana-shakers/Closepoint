@@ -119,6 +119,20 @@ input[type=color]{padding:2px;height:38px}
 .starter:hover{border-color:var(--ink)}
 .starter b{display:block;margin-bottom:4px}
 @media(max-width:1024px){.eb{grid-template-columns:1fr}.epanel{position:static;max-height:none}.eprev iframe{height:640px}}
+/* reports */
+.report{background:#fff;border:1px solid var(--line);padding:28px;max-width:960px}
+.rhead{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+.rhead h1{font-size:24px;text-transform:uppercase}.rhead h1 span{font-weight:300}
+.rkpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.rkpis div{border:1px solid var(--line);padding:12px;border-top:3px solid var(--fire)}
+.rkpis b{display:block;font-size:22px}.rkpis small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--slate)}
+.report h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:22px 0 8px}
+.report table{background:#fff;font-size:13px}.report td,.report th{padding:7px 8px}
+.report .num{text-align:right;white-space:nowrap}
+.rfoot{margin-top:24px;font-size:11px;color:var(--slate);border-top:1px solid var(--line);padding-top:8px}
+.scanimg{max-width:100%;max-height:220px;display:block;margin:10px 0;border:1px solid var(--line)}
+@media print{.report{border:0;padding:0;max-width:none}.report h3{break-after:avoid}.report tr{break-inside:avoid}}
+@media(max-width:600px){.rkpis{grid-template-columns:repeat(2,1fr)}.report{padding:16px}}
 /* training */
 .courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .course{background:var(--cream);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;border-top:3px solid var(--fire)}
@@ -253,6 +267,7 @@ select{appearance:none;-webkit-appearance:none;background:#fff url("data:image/s
     <button class="t" data-tab="campaigns">Campaigns</button>
     <button class="t" data-tab="commission">Commission</button>
     <button class="t" data-tab="training">Training</button>
+    <button class="t" data-tab="reports">Reports</button>
     <button class="t" data-tab="settings">Settings</button>
   </nav>
   <div id="mbar"><button id="mBtn" aria-expanded="false"><span class="bg"><i></i><i></i><i></i></span><span class="cur" id="mCur"></span><span>▾</span></button></div>
@@ -407,7 +422,7 @@ $('#nav').onclick = e => {
 };
 $('#ddm').onclick = e => { const b = e.target.closest('[data-sec]'); if (!b) return; S.tab = 'accounts'; S.sec = b.dataset.sec; S.q = ''; render(); };
 
-const PAGES = { campaigns: 'Campaigns', overview: 'Overview', commission: 'Commission', training: 'Training', settings: 'Settings' };
+const PAGES = { campaigns: 'Campaigns', overview: 'Overview', commission: 'Commission', training: 'Training', reports: 'Reports', settings: 'Settings' };
 function curLabel() { return S.tab === 'accounts' ? SECTIONS.find(x => x[0] === S.sec)[1] : PAGES[S.tab]; }
 function drawMenu() {
   $('#mCur').textContent = curLabel();
@@ -415,7 +430,7 @@ function drawMenu() {
   $('#mmenu').innerHTML = b(S.tab === 'overview', 'data-mtab="overview"', 'Overview')
     + `<button class="acc${S.tab === 'accounts' ? ' on' : ''}" data-macc aria-expanded="${!!S.accOpen}"><span>Accounts</span><i class="arw${S.accOpen ? ' open' : ''}">▾</i></button>`
     + (S.accOpen ? SECTIONS.map(([k, l]) => b(S.tab === 'accounts' && S.sec === k, `data-msec="${k}"`, l, 'sub')).join('') : '')
-    + b(S.tab === 'campaigns', 'data-mtab="campaigns"', 'Campaigns') + b(S.tab === 'commission', 'data-mtab="commission"', 'Commission') + b(S.tab === 'training', 'data-mtab="training"', 'Training') + b(S.tab === 'settings', 'data-mtab="settings"', 'Settings');
+    + b(S.tab === 'campaigns', 'data-mtab="campaigns"', 'Campaigns') + b(S.tab === 'commission', 'data-mtab="commission"', 'Commission') + b(S.tab === 'training', 'data-mtab="training"', 'Training') + b(S.tab === 'reports', 'data-mtab="reports"', 'Reports') + b(S.tab === 'settings', 'data-mtab="settings"', 'Settings');
 }
 $('#mBtn').onclick = e => { e.stopPropagation(); const m = $('#mmenu'); if (m.classList.contains('hide')) { S.accOpen = S.tab === 'accounts'; drawMenu(); } m.classList.toggle('hide'); $('#mBtn').setAttribute('aria-expanded', !m.classList.contains('hide')); };
 $('#mmenu').onclick = e => {
@@ -435,7 +450,7 @@ function tabs(items, cur, attr, label) {
 function render() {
   document.querySelectorAll('#nav .t').forEach(t => t.classList.toggle('on', t.dataset.tab === S.tab));
   const m = $('#main');
-  m.innerHTML = ({ campaigns: vCampaigns, overview: vOverview, accounts: vAccounts, commission: vCommission, training: vTraining, settings: vSettings })[S.tab]();
+  m.innerHTML = ({ campaigns: vCampaigns, overview: vOverview, accounts: vAccounts, commission: vCommission, training: vTraining, reports: vReports, settings: vSettings })[S.tab]();
   drawMenu();
   bind(m);
 }
@@ -479,8 +494,9 @@ function vAccounts() {
 function accTools(addLabel, addDo) {
   return `<div class="tools"><input type="search" id="q" placeholder="Search" value="${esc(S.q)}"><div style="flex:1"></div>
     <button class="btn sm fire" data-do="${addDo}">+ ${addLabel}</button>
+    <button class="btn sm" data-do="scan" data-target="${addDo === 'newDeal' ? 'deal' : 'account'}">Scan card</button>
     ${isAdmin() ? '<button class="btn sm ghost" data-do="goSet" data-set="accounts">Import</button>' : ''}
-    <button class="btn sm ghost" data-do="export">Export CSV</button></div>`;
+    <button class="btn sm ghost" data-do="export">Export CSV</button><button class="btn sm ghost" data-do="exportXlsx">Excel</button></div>`;
 }
 function currentList() {
   const q = S.q.toLowerCase();
@@ -542,7 +558,7 @@ function accDrawer(id) {
   ${a ? `<p class="muted">${esc(a.region || '')} · ${daysSince(d.lastOrder) >= 9999 ? 'no orders yet' : 'last order ' + daysSince(d.lastOrder) + ' days ago'}</p>
   <div class="hist">${ms.map(m => `<div class="${m === cur ? 'cur' : ''}" style="height:${Math.max(3, (d.months || {})[m] / max * 100 || 3)}%" title="${money((d.months || {})[m])}"></div>`).join('')}</div>
   <div class="hlab">${ms.map(m => `<span>${mLabel(m)}</span>`).join('')}</div>
-  <div class="card" style="margin-top:12px"><h3>Log an order</h3><div class="f2"><div><label>Amount ($)</label><input id="oAmt" type="number" min="0" step="1"></div><div><label>Date</label><input id="oDate" type="date" value="${today()}"></div></div><div class="row"><button class="btn sm fire" data-do="logOrder" data-id="${esc(id)}">Add order</button></div></div>` : ''}
+  <div class="card" style="margin-top:12px"><h3>Log an order</h3><div class="f2"><div><label>Amount ($)</label><input id="oAmt" type="number" min="0" step="1"></div><div><label>Date</label><input id="oDate" type="date" value="${today()}"></div></div><div class="row"><button class="btn sm fire" data-do="logOrder" data-id="${esc(id)}">Add order</button><button class="btn sm ghost" data-do="accReport" data-id="${esc(id)}">Account report</button></div></div>` : ''}
   <form id="accForm"><div class="f2">
     <div><label>Business name</label><input name="name" required maxlength="120" value="${esc(d.name)}"></div>
     <div><label>Contact</label><input name="contact" maxlength="80" value="${esc(d.contact)}"></div>
@@ -592,6 +608,189 @@ async function wonToAccount(dealId) {
 }
 
 
+
+
+// ---------- reports ----------
+const REPORTS = [['mgmt', 'Management'], ['account', 'Account'], ['quiet', 'Quiet accounts'], ['comm', 'Commission'], ['newbiz', 'New business'], ['train', 'Training']];
+const pctChange = (a, b) => b ? Math.round((a - b) / b * 100) : null;
+const chg = n => n == null ? '' : `<small style="color:${n >= 0 ? 'var(--good)' : '#9b2c2c'}">${n >= 0 ? '▲' : '▼'} ${Math.abs(n)}%</small>`;
+function barsSvg(labels, values) {
+  const W = 640, H = 170, T = 22, max = Math.max(1, ...values), bw = W / values.length;
+  return `<svg viewBox="0 -${T} ${W} ${H + 24 + T}" width="100%" style="max-height:240px" role="img" aria-label="Sales by month">${values.map((v, i) => { const h = Math.round(v / max * H); return `<rect x="${i * bw + 10}" y="${H - h}" width="${bw - 20}" height="${h}" fill="${i === values.length - 1 ? '#E9744B' : '#4E6870'}"/><text x="${i * bw + bw / 2}" y="${H - h - 5}" text-anchor="middle" font-size="11" fill="#1E2620">${money(v)}</text><text x="${i * bw + bw / 2}" y="${H + 16}" text-anchor="middle" font-size="11" fill="#4E6870">${esc(labels[i])}</text>`; }).join('')}</svg>`;
+}
+const tbl = (head, rows, numCols = []) => rows.length ? `<div style="overflow-x:auto"><table><tr>${head.map((h, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${esc(h)}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${c}</td>`).join('')}</tr>`).join('')}</table></div>` : '<p class="muted">Nothing to show.</p>';
+function buildReport(kind) {
+  const ms = lastMonths(6), cur = ms[5], prev = ms[4], qd = quietDays();
+  const live = accounts().filter(a => !['archived', 'notselling'].includes(a.data.section));
+  const sum = (list, m) => list.reduce((s, a) => s + salesIn(a, m), 0);
+  const sheets = [];
+  let title = '', body = '';
+  if (kind === 'mgmt') {
+    title = 'Management <span>report</span>';
+    const monthly = ms.map(m => sum(live, m)), totCur = monthly[5], totPrev = monthly[4];
+    const quiet = live.filter(a => daysSince(a.data.lastOrder) >= qd).sort((a, b) => daysSince(b.data.lastOrder) - daysSince(a.data.lastOrder));
+    const newAcc = live.filter(a => (a.data.created || '').startsWith(cur));
+    const open = deals().filter(d => (d.data.stage || 0) < 3), pipe = open.reduce((s, d) => s + Number(d.data.value || 0), 0);
+    const reps = {}; live.forEach(a => { const r = a.data.rep || 'Unassigned'; reps[r] = reps[r] || { n: 0, c: 0, p: 0 }; reps[r].n++; reps[r].c += salesIn(a, cur); reps[r].p += salesIn(a, prev); });
+    const repRows = Object.entries(reps).sort((a, b) => b[1].c - a[1].c);
+    const regs = {}; live.forEach(a => { const r = a.region || '—'; regs[r] = regs[r] || { n: 0, c: 0 }; regs[r].n++; regs[r].c += salesIn(a, cur); });
+    const top = live.slice().sort((a, b) => salesIn(b, cur) - salesIn(a, cur)).slice(0, 10);
+    body = `<div class="rkpis"><div><b>${money(totCur)} ${chg(pctChange(totCur, totPrev))}</b><small>Sales this month</small></div><div><b>${live.length}</b><small>Live accounts</small></div><div><b>${newAcc.length}</b><small>New accounts this month</small></div>
+      <div><b style="color:var(--fire)">${quiet.length}</b><small>Quiet ${qd}+ days</small></div><div><b>${open.length}</b><small>Open new business</small></div><div><b>${money(pipe)}</b><small>Pipeline value / month</small></div></div>
+      <h3>Sales, last 6 months</h3>${barsSvg(ms.map(mLabel), monthly)}
+      <h3>By rep</h3>${tbl(['Rep', 'Accounts', 'This month', 'Last month', 'Change'], repRows.map(([n, v]) => [esc(n), v.n, money(v.c), money(v.p), chg(pctChange(v.c, v.p))]), [1, 2, 3, 4])}
+      ${S.region === 'National' ? `<h3>By state / region</h3>${tbl(['Region', 'Accounts', 'This month'], Object.entries(regs).sort((a, b) => b[1].c - a[1].c).map(([r, v]) => [esc(r), v.n, money(v.c)]), [1, 2])}` : ''}
+      <h3>Top 10 accounts this month</h3>${tbl(['Account', 'Region', 'Rep', 'This month'], top.map(a => [esc(a.data.name), esc(a.region || ''), esc(a.data.rep || ''), money(salesIn(a, cur))]), [3])}
+      <h3>Win these back</h3>${tbl(['Account', 'Rep', 'Last order', 'Days quiet'], quiet.slice(0, 15).map(a => [esc(a.data.name), esc(a.data.rep || ''), esc(a.data.lastOrder || 'Never'), daysSince(a.data.lastOrder) >= 9999 ? '—' : daysSince(a.data.lastOrder)]), [3])}
+      <h3>New business pipeline</h3>${tbl(['Stage', 'Leads', 'Value / month'], STAGES.map((st, i) => { const l = deals().filter(d => (d.data.stage || 0) === i); return [st, l.length, money(l.reduce((s, d) => s + Number(d.data.value || 0), 0))]; }), [1, 2])}`;
+    sheets.push({ name: 'Summary', rows: [['Measure', 'Value'], ['Sales this month', totCur], ['Sales last month', totPrev], ['Live accounts', live.length], ['New accounts this month', newAcc.length], ['Quiet accounts', quiet.length], ['Open new business', open.length], ['Pipeline value per month', pipe]] });
+    sheets.push({ name: 'Sales by month', rows: [['Month', 'Sales'], ...ms.map((m, i) => [m, monthly[i]])] });
+    sheets.push({ name: 'By rep', rows: [['Rep', 'Accounts', 'This month', 'Last month'], ...repRows.map(([n, v]) => [n, v.n, v.c, v.p])] });
+    sheets.push({ name: 'By region', rows: [['Region', 'Accounts', 'This month'], ...Object.entries(regs).map(([r, v]) => [r, v.n, v.c])] });
+    sheets.push({ name: 'Quiet accounts', rows: [['Account', 'Region', 'Rep', 'Last order', 'Days quiet'], ...quiet.map(a => [a.data.name, a.region || '', a.data.rep || '', a.data.lastOrder || '', daysSince(a.data.lastOrder) >= 9999 ? '' : daysSince(a.data.lastOrder)])] });
+  }
+  if (kind === 'account') {
+    const a = getRec('account', S.repAcc) || live[0];
+    if (!a) return { title: 'Account <span>report</span>', html: '<p class="muted">Add an account first.</p>', sheets };
+    S.repAcc = a.id;
+    const d = a.data, vals = ms.map(m => salesIn(a, m)), tot = vals.reduce((x, y) => x + y, 0);
+    title = `${esc(d.name)} <span>account report</span>`;
+    body = `<div class="rkpis"><div><b>${money(vals[5])} ${chg(pctChange(vals[5], vals[4]))}</b><small>This month</small></div><div><b>${money(tot)}</b><small>Last 6 months</small></div><div><b>${money(tot / 6)}</b><small>Monthly average</small></div>
+      <div><b>${esc(d.lastOrder || 'None')}</b><small>Last order</small></div><div><b>${esc(SECTIONS.find(x => x[0] === (d.section || 'active'))?.[1] || '')}</b><small>Section</small></div><div><b>${esc(d.rep || '—')}</b><small>Rep</small></div></div>
+      <h3>Contact</h3>${tbl(['Contact', 'Email', 'Phone', 'Suburb', 'Region'], [[esc(d.contact || ''), esc(d.email || ''), esc(d.phone || ''), esc(d.suburb || ''), esc(a.region || '')]])}
+      <h3>Sales, last 6 months</h3>${barsSvg(ms.map(mLabel), vals)}
+      <h3>Notes</h3>${(d.notes || []).slice().reverse().slice(0, 15).map(n => `<div class="note">${esc(n.text)}<small>${esc(n.by)} · ${esc(n.at)}</small></div>`).join('') || '<p class="muted">No notes yet.</p>'}`;
+    sheets.push({ name: 'Account', rows: [['Field', 'Value'], ['Business', d.name], ['Contact', d.contact || ''], ['Email', d.email || ''], ['Phone', d.phone || ''], ['Suburb', d.suburb || ''], ['Region', a.region || ''], ['Rep', d.rep || ''], ['Last order', d.lastOrder || '']] });
+    sheets.push({ name: 'Sales by month', rows: [['Month', 'Sales'], ...ms.map((m, i) => [m, vals[i]])] });
+    sheets.push({ name: 'Notes', rows: [['Date', 'By', 'Note'], ...(d.notes || []).map(n => [n.at, n.by, n.text])] });
+  }
+  if (kind === 'quiet') {
+    title = 'Quiet <span>accounts</span>';
+    const quiet = live.filter(a => daysSince(a.data.lastOrder) >= qd).sort((a, b) => daysSince(b.data.lastOrder) - daysSince(a.data.lastOrder));
+    body = `<p>${quiet.length} accounts with no order in ${qd}+ days.</p>${tbl(['Account', 'Contact', 'Phone', 'Rep', 'Last order', 'Days', '6-month sales'], quiet.map(a => [esc(a.data.name), esc(a.data.contact || ''), esc(a.data.phone || ''), esc(a.data.rep || ''), esc(a.data.lastOrder || 'Never'), daysSince(a.data.lastOrder) >= 9999 ? '—' : daysSince(a.data.lastOrder), money(ms.reduce((s, m) => s + salesIn(a, m), 0))]), [5, 6])}`;
+    sheets.push({ name: 'Quiet accounts', rows: [['Account', 'Contact', 'Phone', 'Email', 'Rep', 'Region', 'Last order', 'Days quiet', '6-month sales'], ...quiet.map(a => [a.data.name, a.data.contact || '', a.data.phone || '', a.data.email || '', a.data.rep || '', a.region || '', a.data.lastOrder || '', daysSince(a.data.lastOrder) >= 9999 ? '' : daysSince(a.data.lastOrder), ms.reduce((s, m) => s + salesIn(a, m), 0)])] });
+  }
+  if (kind === 'comm') {
+    title = `Commission <span>${esc(mLabel(cur))}</span>`;
+    const c = commission(), reps = {};
+    accounts().forEach(a => { const n = a.data.rep || 'Unassigned'; reps[n] = reps[n] || { sales: 0, fresh: 0 }; reps[n].sales += salesIn(a, cur); if ((a.data.created || '').startsWith(cur)) reps[n].fresh++; });
+    const rows = Object.entries(reps).map(([n, v]) => [n, v.sales, v.fresh, v.sales * c.rate / 100 + v.fresh * c.bonus]).sort((a, b) => b[3] - a[3]);
+    body = `<p>${c.rate}% of sales plus ${money(c.bonus)} per new account.</p>${tbl(['Rep', 'Sales', 'New accounts', 'Commission'], rows.map(r => [esc(r[0]), money(r[1]), r[2], `<b>${money(r[3])}</b>`]), [1, 2, 3])}<p><b>Total: ${money(rows.reduce((s, r) => s + r[3], 0))}</b></p>`;
+    sheets.push({ name: 'Commission', rows: [['Rep', 'Sales', 'New accounts', 'Commission'], ...rows] });
+  }
+  if (kind === 'newbiz') {
+    title = 'New business <span>report</span>';
+    const all = deals();
+    body = STAGES.map((st, i) => { const l = all.filter(d => (d.data.stage || 0) === i); return `<h3>${st} (${l.length})</h3>${tbl(['Business', 'Contact', 'Rep', 'Value / month'], l.map(d => [esc(d.data.name), esc(d.data.contact || ''), esc(d.data.rep || ''), money(d.data.value)]), [3])}`; }).join('');
+    sheets.push({ name: 'New business', rows: [['Business', 'Contact', 'Email', 'Phone', 'Region', 'Rep', 'Stage', 'Value per month'], ...all.map(d => [d.data.name, d.data.contact || '', d.data.email || '', d.data.phone || '', d.region || '', d.data.rep || '', STAGES[d.data.stage || 0], Number(d.data.value || 0)])] });
+  }
+  if (kind === 'train') {
+    title = 'Training <span>report</span>';
+    const cs = courses().filter(c => c.data.published), people = S.team.filter(t => isNat() || t.region === S.me.region);
+    const progFor = (t, c) => R('progress').find(p => p.data.course === c.id && (t.email ? p.data.email === t.email : p.data.name === t.name));
+    const cell = (t, c) => { const p = progFor(t, c); return p ? coursePct(c, p.data) : 0; };
+    body = cs.length ? tbl(['Person', 'Region', ...cs.map(c => c.data.title)], people.map(t => [esc(t.name), esc(t.region), ...cs.map(c => cell(t, c) + '%')]), cs.map((_, i) => i + 2)) : '<p class="muted">No published courses yet.</p>';
+    sheets.push({ name: 'Training', rows: [['Person', 'Region', ...cs.map(c => c.data.title)], ...people.map(t => [t.name, t.region, ...cs.map(c => cell(t, c) / 100)])] });
+  }
+  const html = `<div class="rhead"><div><div class="logo" style="font-size:18px">Closepoint<b>.</b></div><h1>${title}</h1></div><div style="text-align:right"><b>${esc(S.ws.name)}</b><br><span class="muted">${esc(S.region)} · ${new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })}</span></div></div>${body}<div class="rfoot">Generated by ${esc(S.me.name)} in Closepoint.</div>`;
+  return { title: title.replace(/<[^>]+>/g, ''), html, sheets };
+}
+function vReports() {
+  if (!REPORTS.find(r => r[0] === S.rep)) S.rep = 'mgmt';
+  const r = buildReport(S.rep);
+  const accSel = S.rep === 'account' ? `<select id="repAcc" style="max-width:340px">${accounts().slice().sort((a, b) => String(a.data.name).localeCompare(b.data.name)).map(a => `<option value="${esc(a.id)}"${a.id === S.repAcc ? ' selected' : ''}>${esc(a.data.name)}</option>`).join('')}</select>` : '';
+  return `<div class="head"><h2>Reports <span>${esc(S.region)}</span></h2></div>${tabs(REPORTS, S.rep, 'rep', 'Report:')}
+    <div class="tools">${accSel}<div style="flex:1"></div><button class="btn sm fire" data-do="repPdf">Download PDF</button><button class="btn sm" data-do="repXlsx">Download Excel</button></div>
+    <div class="report">${r.html}</div>`;
+}
+function printHtml(html) { $('#cert').innerHTML = html; window.print(); }
+const loadScript = (() => { const done = {}; return src => done[src] || (done[src] = new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete done[src]; no(new Error('Couldn’t load a helper. Check your internet connection.')); }; document.head.appendChild(s); })); })();
+async function writeXlsx(name, sheets) {
+  await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+  const wb = XLSX.utils.book_new();
+  sheets.forEach(sh => { const ws = XLSX.utils.aoa_to_sheet(sh.rows.map(r => r.map(c => typeof c === 'string' && /^[=+\-@]/.test(c) ? "'" + c : c))); ws['!cols'] = sh.rows[0].map((_, i) => ({ wch: Math.min(40, Math.max(10, ...sh.rows.map(r => String(r[i] ?? '').length))) })); XLSX.utils.book_append_sheet(wb, ws, sh.name.slice(0, 31)); });
+  XLSX.writeFile(wb, name);
+}
+const fileName = t => (S.ws.name + ' ' + t + ' ' + today()).replace(/[^\w -]/g, '').trim().replace(/\s+/g, '-').toLowerCase();
+
+// ---------- business card scan (reads the photo on the device) ----------
+function parseCard(text) {
+  const lines = String(text || '').split(/\r?\n/).flatMap(l => l.split(/\s*[|•·]\s*|\s+[-–]\s+/)).map(l => l.replace(/[_~`]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(l => l.length > 1);
+  // Readers often add stray spaces inside emails and web addresses: those lines never really contain spaces.
+  for (let i = 0; i < lines.length; i++) if (/@|www\.|\.com|\.net|\.org/i.test(lines[i]) && !/\b(QLD|NSW|VIC|WA|SA|TAS|NT|ACT)\b/.test(lines[i])) lines[i] = lines[i].replace(/^(e|w|email|web|website)\s*[:.]?\s+/i, '').replace(/\s+/g, '');
+  const all = lines.join('\n');
+  const out = { name: '', business: '', contact: '', title: '', email: '', phone: '', website: '', suburb: '', region: '' };
+  const em = all.match(/[\w.+-]+@[\w-]+(\.[\w-]+)+/); if (em) out.email = em[0].toLowerCase();
+  const phones = [...all.matchAll(/(?:\+?61[\s-]?|0)(?:4\d{2}[\s-]?\d{3}[\s-]?\d{3}|[2378][\s-]?\d{4}[\s-]?\d{4})|1[38]00[\s-]?\d{3}[\s-]?\d{3}|\+?64[\s-]?\d[\d\s-]{6,10}\d/g)].map(m => m[0].trim());
+  out.phone = phones.find(p => /^(\+?61[\s-]?4|04)/.test(p)) || phones[0] || '';
+  const web = all.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '').match(/(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com\.au|net\.au|org\.au|co\.nz|com|net|org|au|nz|io|co)\b(?:\/\S*)?/i);
+  if (web) out.website = web[0].replace(/^https?:\/\//i, '').toLowerCase();
+  const addr = lines.find(l => /\b(QLD|NSW|VIC|WA|SA|TAS|NT|ACT)\b\.?\s*\d{4}/i.test(l));
+  if (addr) { const m = addr.match(/([A-Za-z][A-Za-z .'-]*?),?\s+(QLD|NSW|VIC|WA|SA|TAS|NT|ACT)\b/i); if (m) { out.suburb = m[1].split(',').pop().replace(/^\d+\s+[\w ]+?(St|Street|Rd|Road|Ave|Avenue|Dr|Drive|Pde|Parade|Hwy|Highway|Cres|Ct|Pl|Way|Lane|Ln)\b\.?\s*/i, '').trim(); out.region = m[2].toUpperCase(); } }
+  const isOther = l => l.includes('@') || /\d{3}/.test(l) || (out.website && l.toLowerCase().includes(out.website.replace(/^www\./, ''))) || l === addr || /^(m|p|t|ph|mob|mobile|phone|e|w|web|email)\b[:.]/i.test(l);
+  const TITLE = /\b(manager|director|owner|founder|ceo|coo|cfo|sales|account|consultant|representative|rep|executive|officer|partner|head|lead|coordinator|specialist|principal|agent|advisor|adviser|engineer|designer)\b/i;
+  const CO = /\b(pty|ltd|limited|co\.?|company|group|holdings|studio|studios|services|solutions|supplies|trading|enterprises|roasters|cafe|café|bakery|gym|fitness|clinic|dental|motors|automotive|electrical|plumbing|builders|construction|realty|agency|store|shop|&)\b/i;
+  const words = lines.filter(l => !isOther(l));
+  const nameLine = words.find(l => /^[A-Z][a-z'’-]+(?:\s[A-Z][a-z'’-]+){1,2}$/.test(l) && !CO.test(l) && !TITLE.test(l));
+  if (nameLine) out.contact = nameLine;
+  const t = words.find(l => l !== nameLine && TITLE.test(l) && !CO.test(l)); if (t) out.title = t;
+  let biz = words.find(l => CO.test(l) && l !== nameLine) || words.find(l => l !== nameLine && l !== t && /[A-Za-z]{3}/.test(l)) || '';
+  const bi = lines.indexOf(biz);
+  if (bi > 0) { const before = lines[bi - 1]; if (words.includes(before) && before !== nameLine && before !== t && /^[A-Za-z&' ]{2,30}$/.test(before)) biz = before + ' ' + biz; }
+  if (biz && biz === biz.toUpperCase()) biz = biz.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/\bPty\b/g, 'Pty').replace(/\bLtd\b/g, 'Ltd');
+  out.business = biz;
+  if (!out.website && out.email && !/@(gmail|outlook|hotmail|yahoo|icloud|bigpond|live|me)\./.test(out.email)) out.website = out.email.split('@')[1];
+  if (!out.business && out.website) out.business = out.website.replace(/^www\./, '').split('.')[0].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+  out.name = out.business;
+  return out;
+}
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.3)'; g.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+function scanDrawer(target) {
+  openDrawer(`<h2 style="text-transform:uppercase">Scan <span style="font-weight:300">a business card</span></h2>
+    <p class="muted">Take a photo of the card. It’s read on this device and the photo isn’t uploaded or saved.</p>
+    <label for="cardImg" class="btn fire" style="display:inline-block;color:#fff">Take or choose a photo</label><input id="cardImg" type="file" accept="image/*" capture="environment" class="hide">
+    <div id="scanOut"></div>`);
+  $('#cardImg').onchange = async () => {
+    const f = $('#cardImg').files[0]; if (!f) return;
+    const out = $('#scanOut');
+    out.innerHTML = `<img class="scanimg" alt="Your card" src="${URL.createObjectURL(f)}"><p id="scanMsg"><b>Reading the card…</b> <span id="scanPct"></span></p><div class="bar"><i id="scanBar" style="width:5%"></i></div>`;
+    try {
+      const canvas = await shrinkImage(f);
+      await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+      const res = await Tesseract.recognize(canvas, 'eng', { logger: m => { if (m.status === 'recognizing text' && $('#scanBar')) { $('#scanBar').style.width = Math.round(m.progress * 100) + '%'; $('#scanPct').textContent = Math.round(m.progress * 100) + '%'; } } });
+      showScanResult(parseCard(res.data.text), target);
+    } catch (x) { out.insertAdjacentHTML('beforeend', `<p style="color:#9b2c2c">${esc(x.message || 'Couldn’t read that photo.')} Try again in good light, or type the details in.</p>`); showScanResult(parseCard(''), target); }
+  };
+}
+function showScanResult(c, target) {
+  const reg = regions().includes(c.region) ? c.region : (S.region === 'National' ? regions()[0] : S.region);
+  const f = (k, l, v, t = 'text') => `<div><label>${l}</label><input name="${k}" type="${t}" value="${esc(v)}" maxlength="120"></div>`;
+  const msg = $('#scanMsg'); if (msg) msg.innerHTML = '<b>Check the details, then save.</b>';
+  $('#scanOut').insertAdjacentHTML('beforeend', `<form id="scanForm"><div class="f2">${f('name', 'Business name', c.business)}${f('contact', 'Contact', c.contact)}${f('title', 'Job title', c.title)}${f('email', 'Email', c.email, 'email')}${f('phone', 'Phone', c.phone)}${f('website', 'Website', c.website)}${f('suburb', 'Suburb', c.suburb)}
+    <div><label>State / region</label><select name="region">${regOpts(reg)}</select></div></div>
+    <div class="row"><button class="btn ${target === 'deal' ? 'fire' : ''}" type="submit" data-as="deal">Save as new lead</button><button class="btn ${target === 'account' ? 'fire' : ''}" type="submit" data-as="account">Save as account</button></div></form>`);
+  let as = target;
+  $('#scanForm').querySelectorAll('[data-as]').forEach(b => b.onclick = () => { as = b.dataset.as; });
+  $('#scanForm').onsubmit = async e => {
+    e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
+    if (!v.name.trim()) return toast('Add the business name');
+    const note = [v.title && 'Title: ' + v.title, v.website && 'Website: ' + v.website, 'Added from a business card'].filter(Boolean).join(' · ');
+    try {
+      if (as === 'deal') await save('deal', uid('d'), { name: v.name.trim(), contact: v.contact, email: v.email, phone: v.phone, value: 0, stage: 0, rep: S.me.name, note }, v.region);
+      else await save('account', uid('a'), { name: v.name.trim(), contact: v.contact, email: v.email, phone: v.phone, suburb: v.suburb, rep: S.me.name, section: 'new', months: {}, notes: [{ at: today(), by: S.me.name, text: note }], created: today() }, v.region);
+      toast(as === 'deal' ? 'Saved as a new lead' : 'Saved as a new account'); closeDrawer(); S.tab = 'accounts'; S.sec = as === 'deal' ? 'business' : 'new'; render();
+    } catch (x) { toast(x.message); }
+  };
+}
 
 // ---------- campaigns: HTML email builder ----------
 const FONTS = { clean: 'Arial,Helvetica,sans-serif', classic: 'Georgia,"Times New Roman",serif', modern: '"Trebuchet MS",Helvetica,sans-serif' };
@@ -954,6 +1153,8 @@ function bind(root) {
   root.querySelectorAll('[data-delinc]').forEach(el => el.onclick = async () => { if (confirmDel('this incentive')) { await remove('incentive', el.dataset.delinc).catch(x => toast(x.message)); render(); } });
   root.querySelectorAll('[data-deluser]').forEach(el => el.onclick = async () => { if (!confirmDel(el.dataset.deluser)) return; try { await api('/api/users/' + encodeURIComponent(el.dataset.deluser), { method: 'DELETE' }); await loadAll(); render(); toast('Removed'); } catch (x) { toast(x.message); } });
   root.querySelectorAll('[data-delreg]').forEach(el => el.onclick = async e => { e.preventDefault(); await saveRegions(regions().filter(r => r !== el.dataset.delreg)); });
+  root.querySelectorAll('[data-rep]').forEach(el => el.onclick = () => { S.rep = el.dataset.rep; render(); });
+  const ra = root.querySelector('#repAcc'); if (ra) ra.onchange = () => { S.repAcc = ra.value; render(); };
   root.querySelectorAll('[data-emnew]').forEach(el => el.onclick = () => { S.em = { id: null, data: starter(el.dataset.emnew) }; S.emSel = null; S.emDirty = false; render(); window.scrollTo(0, 0); });
   root.querySelectorAll('[data-emopen]').forEach(el => el.onclick = () => { const r = getRec('email', el.dataset.emopen); S.em = { id: r.id, region: r.region, data: JSON.parse(JSON.stringify(r.data)) }; S.emSel = null; S.emDirty = false; render(); window.scrollTo(0, 0); });
   bindBuilder(root);
@@ -1019,6 +1220,16 @@ async function doAct(a, el) {
     else if (a === 'delDeal') { if (confirmDel('this lead')) { await remove('deal', el.dataset.id); closeDrawer(); render(); } }
     else if (a === 'sample') await loadSample();
     else if (a === 'newCourse') courseDrawer(null);
+    else if (a === 'scan') scanDrawer(el.dataset.target);
+    else if (a === 'repPdf') printHtml(`<div class="report">${buildReport(S.rep).html}</div>`);
+    else if (a === 'repXlsx') { const r = buildReport(S.rep); await writeXlsx(fileName(r.title) + '.xlsx', r.sheets); }
+    else if (a === 'accReport') { S.tab = 'reports'; S.rep = 'account'; S.repAcc = el.dataset.id; closeDrawer(); render(); window.scrollTo(0, 0); }
+    else if (a === 'exportXlsx') {
+      const cur = monthKey();
+      const rows = S.sec === 'business' ? [['Business', 'Contact', 'Email', 'Phone', 'Region', 'Rep', 'Stage', 'Value per month'], ...deals().map(d => [d.data.name, d.data.contact || '', d.data.email || '', d.data.phone || '', d.region || '', d.data.rep || '', STAGES[d.data.stage || 0], Number(d.data.value || 0)])]
+        : [['Business', 'Contact', 'Email', 'Phone', 'Suburb', 'Region', 'Rep', 'Section', 'Last order', 'This month'], ...currentList().map(a => [a.data.name, a.data.contact || '', a.data.email || '', a.data.phone || '', a.data.suburb || '', a.region || '', a.data.rep || '', a.data.section || '', a.data.lastOrder || '', salesIn(a, cur)])];
+      await writeXlsx(fileName(SECTIONS.find(x => x[0] === S.sec)[1]) + '.xlsx', [{ name: SECTIONS.find(x => x[0] === S.sec)[1], rows }]);
+    }
     else if (a === 'emClose') { if (S.emDirty && !window.confirm('Leave without saving your changes?')) return; S.em = null; S.emDirty = false; render(); }
     else if (a === 'emSave') { const id = S.em.id || uid('e'); S.em.data.updated = today(); await save('email', id, S.em.data, S.em.id ? S.em.region : undefined); S.em.id = id; S.em.region = getRec('email', id).region; S.emDirty = false; toast('Email saved'); render(); }
     else if (a === 'emCopy') copyText(emailHtml(S.em.data), 'HTML copied. Paste it into your email tool\u2019s code editor.');
