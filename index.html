@@ -139,6 +139,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <style>
 .vid{background:var(--deep);color:#fff}.vid .eyebrow{color:#c9d6d8}.vid h2 span{color:var(--fire);font-weight:800}
 .player{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,4fr);gap:24px;margin-top:40px}
+.stage video{display:block;width:100%;height:100%;object-fit:contain;background:#1E2620}.vcap{margin:12px 0 0;color:#c9d6d8;font-size:14px;letter-spacing:.04em}
 .stage{position:relative;aspect-ratio:16/9;background:#F5F1EB;overflow:hidden;color:#1E2620;box-shadow:0 30px 70px rgba(0,0,0,.4)}
 .scr{position:absolute;inset:0;display:grid;grid-template-columns:22% minmax(0,1fr)}
 .scr .sb{background:#2E3D32;color:#E4ECED;padding:6% 5%;font-size:clamp(9px,1.2vw,13px)}.scr .sb div{padding:6px 8px;margin-bottom:4px}.scr .sb .on{background:#E9744B;color:#fff;font-weight:600}
@@ -176,11 +177,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <div class="eyebrow rv">Demo video</div>
 <h2 class="rv">See it work. <span>No sales call.</span></h2>
 <div class="player rv">
-<div><div class="stage" id="stage"></div>
-<div class="ctrl"><button id="play" aria-label="Play">&#9654;</button><div class="prog"><i id="bar"></i></div><div class="time" id="time">0:00</div></div></div>
+<div><div class="stage" id="stage"><video id="vplayer" controls playsinline preload="metadata" poster="/media/morning.jpg" aria-label="Closepoint demo video"><source src="/media/morning.mp4" type="video/mp4"><source src="/media/morning.webm" type="video/webm"></video></div>
+<p class="vcap" id="vcap"></p></div>
 <div class="list" id="vlist"></div>
 </div>
-<p class="sample">Walkthroughs use sample data.</p>
+<p class="sample">Real recordings of Closepoint with a made-up company. No sound needed.</p>
 </div></section>
 
 <style>
@@ -747,51 +748,19 @@ $('#faqs').innerHTML=faqs.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}<
 try{if(matchMedia('(display-mode: standalone)').matches)location.replace('/app/');if(localStorage.getItem('cp_token'))document.querySelectorAll('a[href="/app/"]').forEach(a=>{if(/sign in/i.test(a.textContent))a.textContent='Open my workspace'})}catch(e){}
 fetch('/api/config').then(r=>r.ok?r.json():{}).then(c=>{if(c&&c.signupUrl)document.querySelectorAll('a[href="/app/#signup"]').forEach(a=>a.href=c.signupUrl)}).catch(()=>{});
 
-/* videos */
-const TABS=['Overview','Accounts ▾','Campaigns','Commission','Training','Reports','Settings'];
-const appF=(on,inner,over='')=>`<div class="vapp"><div class="dtop"><div class="tabs">${TABS.map(t=>`<button class="${t.startsWith(on)?'on':''}">${t}</button>`).join('')}</div><label>State <select><option>${on==='National'?'National':'QLD'}</option></select></label></div><div class="dbody">${inner}</div>${over}</div>`;
-const vk=a=>`<div class="kpis">${a.map(x=>`<div><small>${x[0]}</small><strong${x[2]?` style="color:var(--fireD)"`:''}>${x[1]}</strong></div>`).join('')}</div>`;
-const vrows=(r,hi)=>`<div class="rows">${r.map((x,i)=>`<div class="r"><span>${x[0]}</span><i data-w="${x[1]}%" style="width:0;transition:width 1s ${i*.1}s;${i===hi?'background:var(--fire)':''}"></i><span>${x[2]}</span></div>`).join('')}</div>`;
-const vtbl=(h,rows,hi)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i===hi?'vhi':''} pop" style="animation-delay:${i*.08}s">${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
-const Q='<span class="tag t-warn">Gone quiet</span>',A='<span class="tag t-ok">Active</span>';
-const ddmenu=`<div class="ddm vdd"><button>New business</button><button>New accounts</button><button>Accounts</button><button>Reseller accounts</button><button>Incentives</button><button class="on">Not selling <em>6</em></button><button>Archived <em>1</em></button></div>`;
+/* videos: real recordings of the app */
 const vids=[
-{t:'Your morning check',s:'Orders synced and checked in a minute',sc:[
-{c:"6:00am. Yesterday's orders arrive from your system and land in the right accounts.",h:appF('Overview',`<div class="banner pop">✦ Synced 23 new orders · matched to 23 accounts and 21 reps</div>`+vk([['Sales this month','$184.2k'],['Accounts','63'],['Gone quiet','7',1],['Commission','$9,140']])+`<div class="cols"><div><h3>Leaderboard</h3>`+vrows([['Jess',92,'$52.4k'],['Marco',74,'$42.1k'],['Priya',66,'$37.6k'],['Tom',38,'$21.8k']],0)+`</div><div><h3>Today's to-dos</h3><div class="todo"><label><input type="checkbox"> Call Ridgeline Hardware: quiet 34 days</label><label><input type="checkbox"> Send pricing pack to Bayview Pharmacy</label><label><input type="checkbox" checked> <span style="text-decoration:line-through;opacity:.55">Check yesterday's orders</span></label></div></div></div>`),cur:[30,26]},
-{c:"Two orders came from an account with no rep. They're flagged at the top for you.",h:appF('Overview',`<div class="banner pop vflash">2 orders need a rep: Harbourside Café Co · <b>Assign to Marco ▾</b></div>`+vk([['Sales this month','$184.2k'],['Accounts','63'],['Gone quiet','7',1],['Commission','$9,140']])+`<h3>Call these first</h3>`+vtbl(['Account','Quiet for'],[['Ridgeline Hardware','34 days'],['Lakeside Dental','31 days'],['Bluegum Salon','31 days']],-1)),cur:[62,12]},
-{c:'Done before your coffee. Everything matches your system.',h:appF('Overview',`<div class="banner pop">✦ All checked. Figures match your ordering system.</div>`+vk([['Sales this month','$186.6k'],['Accounts','63'],['Gone quiet','7',1],['Commission','$9,290']])+vrows([['Jess',94,'$53.1k'],['Marco',76,'$43.0k'],['Priya',66,'$37.6k'],['Tom',39,'$22.4k']],0)),cur:[50,40]}]},
-{t:'Win back quiet accounts',s:'Spot them early and act in two clicks',sc:[
-{c:'Open Accounts and pick Not selling.',h:appF('Accounts',`<div class="acchead"><h3>Accounts</h3></div>`+vtbl(['Account','State','Manager','Last order','Status'],[['Parkway Finance Brokers','QLD','Jess','6 days ago',A],['Lakeside Café Co','QLD','Jess','24 days ago',A]],-1),ddmenu),cur:[17,40]},
-{c:'Every quiet account, longest first. Click one to open it.',h:appF('Accounts',`<div class="acchead"><h3>Not selling</h3></div><p class="hint">No orders in 30+ days.</p>`+vtbl(['Account','State','Manager','Last order','Status'],[['Ridgeline Hardware','QLD','Jess','34 days ago',Q],['Lakeside Dental','QLD','Marco','31 days ago',Q],['Bluegum Salon','QLD','Marco','31 days ago',Q],['Summit IT Solutions','QLD','Jess','31 days ago',Q]],0)),cur:[20,38]},
-{c:'Contact, sales trend and notes in one place. Send the check-in email and it logs itself.',h:appF('Accounts',vtbl(['Account','State','Manager','Last order','Status'],[['Ridgeline Hardware','QLD','Jess','34 days ago',Q],['Lakeside Dental','QLD','Marco','31 days ago',Q]],0),`<div class="pn vpn"><h3>Ridgeline Hardware</h3><div class="meta">${Q} QLD · Jess · Direct</div><div class="contact"><b>Dale</b>, Store Manager<br>dale@ridgelinehardware.example<br>0431 552 908</div><h4>Last 6 months</h4><div class="hist">${[70,82,64,90,40,22].map((v,i)=>`<div><i style="height:${v}px;animation-delay:${i*.06}s"></i>${['Jul','Aug','Sep','Oct','Nov','Dec'][i]}</div>`).join('')}</div><h4>Notes</h4><div class="notes"><p class="pop">Check-in email sent by Jess.</p><p>New buyer starting in January.</p></div><div class="acts"><button class="mini-btn f">Send check-in email ✦</button><button class="mini-btn">Log a call</button></div></div>`),cur:[80,86]}]},
-{t:'Scan a card, win the deal',s:'From business card to account',sc:[
-{c:'Met someone? Tap Scan card and snap their business card.',h:appF('Accounts',`<div class="acchead"><h3>New business</h3></div>`,`<div class="pn vpn"><h3>Reading card…</h3><div class="card3"><div class="bn">Saltwater Coffee Roasters</div><div class="pp"><b>Hannah Reid</b> · Owner<br>0412 555 208<br>hannah@saltwatercoffee.example</div><div class="beam"></div></div></div>`),cur:[78,30]},
-{c:'It lands in New business as a lead. Click a stage to see just those leads.',h:appF('Accounts',`<div class="acchead"><h3>New business</h3></div><div class="stg"><button><small>All</small><b>8</b><span>$35.3k</span></button><button class="on"><small>New lead</small><b>3</b><span>$8.6k</span></button><button><small>Contacted</small><b>2</b><span>$10.4k</span></button><button><small>Trial or proposal</small><b>2</b><span>$13.9k</span></button><button class="won"><small>Won</small><b>1</b><span>$2.4k</span></button></div>`+vtbl(['Prospect','Rep','Value','Stage'],[['Saltwater Coffee Roasters','Jess','$4,800','<select><option>New lead</option></select>'],['Tallowood Florist','Jess','$3,200','<select><option>New lead</option></select>'],['Marlin Bay Physio','Marco','$5,400','<select><option>New lead</option></select>']],0)),cur:[27,30]},
-{c:'Choose Won and it becomes an account, ready to sell to.',h:appF('Accounts',`<div class="acchead"><h3>New business</h3></div>`+vtbl(['Prospect','Rep','Value','Stage'],[['Saltwater Coffee Roasters','Jess','$4,800','<span class="tag t-ok">Won ✦ now an account</span>'],['Tallowood Florist','Jess','$3,200','<select><option>Contacted</option></select>']],0)+`<div class="msg pop">✦ Saltwater Coffee Roasters won! It's now under New accounts.</div>`),cur:[70,30]}]},
-{t:'Commission and reports',s:'One click for payroll and your manager',sc:[
-{c:'Commission works itself out, using your rules for each state.',h:appF('Commission',`<p class="hint">QLD: 6.0% on direct accounts, 3.0% on resellers.</p>`+vtbl(['Rep','State','Orders','Revenue','Commission'],[['Jess','QLD','102','$58.2k','<b>$3,072</b>'],['Marco','QLD','86','$53.8k','<b>$2,870</b>']],-1)+`<p style="margin-top:16px"><button class="btn f">Approve and export</button> <span class="pop" style="color:var(--mute);margin-left:8px">Approved ✦ Payroll file sent to finance.</span></p>`),cur:[16,62]},
-{c:'Reports are one click. Management, account, or a quick list.',h:appF('Reports',`<div class="rgrid3"><div class="rcard"><small>Management</small><h3>Management report</h3><p>Sales, accounts, reps, quiet accounts, new business and training.</p><button class="btn f">Create report</button></div><div class="rcard"><small>Accounts</small><h3>Account report</h3><p>Everything on one account.</p><button class="btn f">Create report</button></div><div class="rcard"><small>Quick reports</small><h3>One-click lists</h3><div class="qr"><button class="mini-btn">Not selling</button><button class="mini-btn">Commission</button></div></div></div>`),cur:[18,52]},
-{c:'Ready to send. Download it, or email it to your manager.',h:appF('Reports','',`<div class="pn vpn" style="width:62%"><div class="rdoc"><div class="rhd"><b>CLOSE<span style="font-weight:300">POINT</span></b><span>Management report · This month</span></div>${vk([['Sales','$526.6k'],['Active accounts','43'],['Gone quiet','29',1]])}${vrows([['NSW',100,'$97.8k'],['QLD',76,'$73.9k'],['WA',73,'$71.6k'],['ACT',58,'$56.3k']],0)}</div><div class="acts"><button class="mini-btn f">Download PDF</button><button class="mini-btn">Email to manager</button></div></div>`),cur:[60,88]}]},
-{t:'National view and training',s:'Every state, every partner',sc:[
-{c:'National managers see every state at once.',h:appF('National',`<h3>Sales by state</h3>`+vrows([['NSW',100,'$110.3k'],['QLD',77,'$85.4k'],['WA',70,'$78.0k'],['ACT',51,'$56.3k'],['NZ',50,'$55.6k'],['VIC',48,'$53.6k']],0)),cur:[93,11]},
-{c:'Build your own training: modules, a quiz and a certificate.',h:appF('Training',`<div class="acchead"><h3>Training portal</h3><div class="seg2"><button>Progress</button><button class="on">Build courses</button><button>Share with staff</button></div></div><div class="cols"><div><button class="crs on"><b>Product essentials</b><span>4 modules · 1 quiz question · certificate</span></button><button class="crs"><b>New staff induction</b><span>2 modules</span></button></div><div><ol class="mods"><li><span>Product basics</span><span class="tag t-new">Video</span></li><li><span>Selling the range</span><span class="tag t-new">Slides</span></li><li class="pop"><span>Ordering and returns</span><span class="tag t-new">Text</span></li></ol><div class="qz"><b>How many days before an account is flagged as quiet?</b><span><u>30</u> · 14 · 60</span></div></div></div>`),cur:[62,28]},
-{c:'Staff at your accounts finish the course and the certificate issues itself.',h:appF('Training',`<div class="acchead"><h3>Training portal</h3></div>`+vtbl(['Staff member','Account','Progress','Certificate'],[['Leah M','Lakeside Café Co','<div class="meter"><i style="width:100%"></i></div>','<span class="tag t-ok">Issued ✦</span>'],['Ben T','Summit IT Solutions','<div class="meter"><i style="width:50%"></i></div>','<span class="tag t-new">2 of 4</span>']],0)),cur:[86,34]}]}];
-const stage=$('#stage'),bar=$('#bar'),btn=$('#play'),tm=$('#time'),vl=$('#vlist');
-const STEP=6500;let vi=0,t0=0,el=0,playing=false,raf=0,lastScene=-1;
+{t:'Your morning check',s:'Sales, quiet accounts and an order logged in a minute',f:'morning'},
+{t:'Win back quiet accounts',s:'Spot them, list them, send a check-in',f:'winback'},
+{t:'Scan a card, win the deal',s:'From business card to account',f:'scancard'},
+{t:'Commission and reports',s:'Rates by state and one-click reports',f:'commission'},
+{t:'National view and training',s:'Every state and your own courses',f:'national'}];
+const vp=$('#vplayer'),vl=$('#vlist'),vcap=$('#vcap');let vi=0;
 vl.innerHTML=vids.map((v,i)=>`<button data-v="${i}" class="${i?'':'on'}"><b>${v.t}</b><span>${v.s}</span></button>`).join('');
-const fmt=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-function scene(k,cover){const s=vids[vi]&&vids[vi].sc[k];if(!s)return;stage.innerHTML=s.h+`<div class="cur" style="left:${s.cur[0]-15}%;top:${s.cur[1]+18}%"></div><div class="cap">${s.c}</div>`+(cover?'<button class="bigplay" id="bigplay" aria-label="Play video"><i>&#9654;</i></button>':'');
-fitV();requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=stage.querySelector('.cur');if(c){c.style.left=s.cur[0]+'%';c.style.top=s.cur[1]+'%'}stage.querySelectorAll('[data-w]').forEach(b=>b.style.width=b.dataset.w)}))}
-function fitV(){const v=stage.querySelector('.vapp');if(v)v.style.transform=`scale(${stage.clientWidth/1100})`}
-const vro=new ResizeObserver(fitV);vro.observe(stage);
-function tickV(now){if(!playing||!vids[vi])return;el=now-t0;const total=vids[vi].sc.length*STEP;if(el>=total){el=total;playing=false;btn.innerHTML='&#8635;';btn.setAttribute('aria-label','Replay')}
-const k=Math.min(vids[vi].sc.length-1,Math.floor(el/STEP));if(k!==lastScene){lastScene=k;scene(k)}bar.style.width=(el/total*100)+'%';tm.textContent=fmt(el)+' / '+fmt(total);if(playing)raf=requestAnimationFrame(tickV)}
-function load(i,cover){vi=i;el=0;lastScene=-1;playing=false;cancelAnimationFrame(raf);vl.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i));scene(0,cover);lastScene=0;bar.style.width='0';tm.textContent='0:00 / '+fmt(vids[i].sc.length*STEP);btn.innerHTML='&#9654;';btn.setAttribute('aria-label','Play')}
-function toggle(){const total=vids[vi].sc.length*STEP;if(playing){playing=false;cancelAnimationFrame(raf);btn.innerHTML='&#9654;';btn.setAttribute('aria-label','Play');return}if(el>=total){el=0;lastScene=-1}const bp=$('#bigplay');if(bp)bp.remove();playing=true;btn.innerHTML='&#10074;&#10074;';btn.setAttribute('aria-label','Pause');t0=performance.now()-el;raf=requestAnimationFrame(tickV)}
-btn.addEventListener('click',toggle);
-stage.addEventListener('click',e=>{if(e.target.closest('#bigplay'))toggle()});
-vl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;load(+b.dataset.v);toggle()});
-load(0,true);
+function load(i,play){vi=i;vl.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',i===j));vp.poster='/media/'+vids[i].f+'.jpg';vp.src='/media/'+vids[i].f+(vp.canPlayType('video/mp4; codecs="avc1.42E01E"')?'.mp4':'.webm');vcap.textContent=(i+1)+' of '+vids.length+' · '+vids[i].t;if(play)vp.play().catch(()=>{})}
+vl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.v,true)});
+vp.addEventListener('ended',()=>{if(vi<vids.length-1)load(vi+1,true)});
+load(0,false);
 }
 </script>
 </body>

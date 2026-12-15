@@ -762,7 +762,7 @@ function parseCard(text) {
   const words = lines.filter(l => !isOther(l));
   const nameLine = words.find(l => /^[A-Z][a-z'’-]+(?:\s[A-Z][a-z'’-]+){1,2}$/.test(l) && !CO.test(l) && !TITLE.test(l));
   if (nameLine) out.contact = nameLine;
-  const t = words.find(l => l !== nameLine && TITLE.test(l) && !CO.test(l)); if (t) out.title = t;
+  const t = words.find(l => l !== nameLine && TITLE.test(l) && l.split(' ').length <= 4 && !/\b(pty|ltd|limited|group|holdings)\b/i.test(l)) || words.find(l => l !== nameLine && TITLE.test(l) && !CO.test(l)); if (t) out.title = t;
   let biz = words.find(l => CO.test(l) && l !== nameLine) || words.find(l => l !== nameLine && l !== t && /[A-Za-z]{3}/.test(l)) || '';
   const bi = lines.indexOf(biz);
   if (bi > 0) { const before = lines[bi - 1]; if (words.includes(before) && before !== nameLine && before !== t && /^[A-Za-z&' ]{2,30}$/.test(before)) biz = before + ' ' + biz; }
